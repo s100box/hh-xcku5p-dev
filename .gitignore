@@ -1,0 +1,16 @@
+# Builds write to a short path outside the tree by default (C:/ku5p-build);
+# these catch one pointed inside it.
+.Xil/
+*.jou
+*.log
+*.bit
+*.bin
+*.mcs
+*.prm
+*.dcp
+*.rpt
+*.vvp
+*.vcd
+*.fst
+__pycache__/
+*.pyc

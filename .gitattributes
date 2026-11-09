@@ -1,0 +1,12 @@
+# Every text file is LF, in the repository and in the working tree, whatever
+# core.autocrlf says.
+* text=auto eol=lf
+*.md   text eol=lf
+*.xdc  text eol=lf
+*.tcl  text eol=lf
+*.sh   text eol=lf
+*.v    text eol=lf
+*.sv   text eol=lf
+*.f    text eol=lf
+*.py   text eol=lf
+*.pdf  binary

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-FileCopyrightText: 2026 Howard M. Harte
+//
+// Coverage scope for cov.sh: the benches, bus-functional models, primitive
+// stubs and sibling-repository cores are not instrumented, so the report
+// covers this repository's design RTL. The stored paths mix '/' and '\', so
+// the globs match on name fragments.
+`verilator_config
+coverage_off -file "*_tb.sv"
+coverage_off -file "*models*"
+coverage_off -file "*hh-uart*"
+coverage_off -file "*hh-hdmi*"
+coverage_off -file "*hh-emac*"
+coverage_off -file "*hh-sdcard*"
+coverage_off -file "*verilated_std*"

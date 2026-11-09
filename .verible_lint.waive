@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: 2026 Howard M. Harte
+# File-scoped Verible lint waivers, passed by pl/sim/lint.sh with
+# --waiver_files. Each entry names the interface it keeps intact.
+
+# The primitive stubs stand in for AMD UNISIM cells: module names, several
+# cells to a file and untyped parameters all follow the vendor library, which
+# the board RTL instantiates by those names.
+waive --rule=module-filename --location="pl/sim/stubs/.*"
+waive --rule=explicit-parameter-storage-type --location="pl/sim/stubs/.*"
+
+# The model replaces the Vivado-generated qsfp_gty IP core, so its module
+# name is the IP's and differs from the file name.
+waive --rule=module-filename --location="pl/sim/models/qsfp_gty_model.sv"
+
+# The board top connects each peripheral's bus with the KU5P_BUS macro,
+# which expands to named connections; Verible checks the unexpanded text and
+# reads the macro as a positional port.
+waive --rule=module-port --location="pl/board/rtl/ku5p_board.sv"

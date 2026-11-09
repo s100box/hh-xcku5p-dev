@@ -1,0 +1,31 @@
+{
+  "root": "../..",
+  "manifests": "benches/*.f",
+  "standard": "-g2012",
+  "compile_flags": [
+    "-Wall",
+    "-Wimplicit"
+  ],
+  "run_flags": [
+    "-n"
+  ],
+  "timeout": 900,
+  "max_jobs": 4,
+  "pass_pattern": "^{name}: PASS",
+  "coverage_inputs": [
+    "coverage.vlt"
+  ],
+  "coverage_flags": [
+    "-Wno-fatal",
+    "-Wno-lint",
+    "-Wno-style",
+    "-Wno-MULTIDRIVEN",
+    "--x-assign",
+    "0",
+    "--x-initial",
+    "0",
+    "--output-split-cfuncs",
+    "0"
+  ],
+  "coverage_summary": "cov_summary.py"
+}

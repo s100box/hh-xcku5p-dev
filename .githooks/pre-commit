@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# SPDX-FileCopyrightText: 2026 Howard M. Harte
+#
+# Pre-commit: the checks cheap enough for every commit, and the RTL gate when
+# the commit touches RTL. Synthesis stays out of it.
+#
+#   1. every shell script parses with its declared shell
+#   2. every Python file compiles, and the host tool's unit tests pass
+#   3. pl/sim/lint.sh -- Verible lint and the format check over every tracked
+#      .sv file (skipped with a warning when Verible is not found)
+#   4. if anything under pl/board/rtl or pl/sim is staged: pl/sim/run.sh --
+#      every bench (skipped with a warning when iverilog is not on PATH)
+#
+# Enable once per clone:    git config core.hooksPath .githooks
+# Bypass for a work-in-progress commit:   git commit --no-verify
+
+set -e
+# Resolve shared tools before deciding whether RTL checks can run.
+_build="${RETROSIM_BUILD:-$(git rev-parse --show-toplevel)/../retrosim-build}"
+if [ -f "$_build/hooks/gate-env.sh" ]; then
+    . "$_build/hooks/gate-env.sh"
+fi
+unset _build
+top=$(git rev-parse --show-toplevel)
+cd "$top"
+
+echo "[pre-commit] shell scripts parse"
+for f in $(git ls-files '*.sh') .githooks/pre-commit; do
+    if head -n 1 "$f" | grep -q bash; then
+        bash -n "$f"
+    else
+        sh -n "$f"
+    fi || { echo "  $f does not parse"; exit 1; }
+done
+
+py=$(command -v python3 || command -v python || true)
+if [ -n "$py" ]; then
+    echo "[pre-commit] Python compiles"
+    for f in $(git ls-files '*.py'); do
+        "$py" -c "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read(), sys.argv[1])" "$f" ||
+            { echo "  $f does not compile"; exit 1; }
+    done
+    if [ -d tools/tests ]; then
+        echo "[pre-commit] host tool unit tests"
+        "$py" -m unittest discover -s tools/tests -t tools -q || exit 1
+    fi
+else
+    echo "  (no python -- skipping the Python checks)"
+fi
+
+echo "[pre-commit] Verible lint and format check: pl/sim/lint.sh"
+lint_rc=0
+sh pl/sim/lint.sh || lint_rc=$?
+if [ "$lint_rc" -eq 2 ]; then
+    echo "  (Verible not found -- lint and format check were NOT run)"
+elif [ "$lint_rc" -ne 0 ]; then
+    echo "  pl/sim/lint.sh failed; pl/sim/lint.sh --fix applies the formatter"
+    exit 1
+fi
+
+if git diff --cached --name-only | grep -qE '^pl/board/rtl/|^pl/sim/'; then
+    echo "[pre-commit] RTL staged: pl/sim/run.sh"
+    if command -v iverilog >/dev/null 2>&1; then
+        sh pl/sim/run.sh > "${TMPDIR:-/tmp}/ku5p-precommit.log" 2>&1 || {
+            tail -30 "${TMPDIR:-/tmp}/ku5p-precommit.log"
+            echo "  pl/sim/run.sh failed; full log in ${TMPDIR:-/tmp}/ku5p-precommit.log"
+            exit 1
+        }
+        tail -1 "${TMPDIR:-/tmp}/ku5p-precommit.log"
+    else
+        echo "  (no iverilog on PATH -- the RTL gate was NOT run)"
+    fi
+fi
+
+echo "[pre-commit] all checks passed"
