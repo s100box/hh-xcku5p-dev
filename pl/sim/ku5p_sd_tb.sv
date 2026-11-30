@@ -1,28 +1,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
-// ku5p_sd_tb -- ku5p_sd, with its production clock divisors on a 100 MHz
-// clk, against the bit-level card model of hh-sdcard (sd_card_unified, native
-// 4-bit, SDHC; read from ../hh-sdcard) on a pulled-up socket, driven only
-// through the register bus. Compiled with SIM_SPEEDUP, which shortens
-// sd_sd4's power-up ramp and poll caps (not its clocks).
-//
-// The checks, in order:
-//   * out of reset the card is untouched: no SD clock edge, CMD/DAT released,
-//     STATUS.HELD; CONFIG shows the divisors; READ is refused (OP_REFUSED,
-//     which clears on a write of 1); the buffer works with the engine held;
-//   * NO CARD (the model held in power-on reset, so nothing answers): INIT
-//     ends by itself with ERR, ERR_CODE 1 (command timeout), PRESENT = 0, and
-//     CYCLES counted it; READ is then refused -- no hang;
-//   * the init clock never exceeds 400 kHz, the data clock is 25 MHz;
-//   * with the card: INIT succeeds; CID, CSD, OCR, RCA read back what the
-//     model sent; a buffer read during a READ returns 0 and sets
-//     BUF_REFUSED; the READ returns the block in the documented byte order;
-//   * a WRITE while locked is refused: WR_REFUSED set, no SD clock edge,
-//     the card's block unchanged; a wrong magic does not unlock; the magic
-//     unlocks exactly one WRITE, which lands on the card; the next WRITE is
-//     refused again; WR_REFUSED clears on a write of 1; the block reads back
-//     through READ.
+// ku5p_sd_tb -- ku5p_sd, with its production clock divisors on a 100 MHz clk,
+// against hh-sdcard's bit-level card model (sd_card_unified, native 4-bit,
+// SDHC) on a pulled-up socket, driven only through the register bus. Compiled
+// with SIM_SPEEDUP, which shortens sd_sd4's power-up ramp and poll caps (not
+// its clocks). Checked: the card untouched out of reset; no card (INIT ends
+// with ERR_CODE 1, no hang); the init clock at most 400 kHz and the data clock
+// 25 MHz; INIT, CID/CSD/OCR/RCA and a READ in the documented byte order;
+// BUF_REFUSED; and the write lock: refused while locked, one WRITE per unlock,
+// read back.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

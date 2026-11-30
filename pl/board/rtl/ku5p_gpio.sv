@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // ku5p_gpio -- LEDs, push buttons, DIP switch, PMOD headers and spare pins,
-// at 0x00_0100 (user guide sections 7, 16, 21). LEDs are lit by 1, a pressed
-// key and an ON switch read 1. PMOD3 sits behind a TXS0108E auto-direction
-// shifter (weak drive, not for open-drain buses). The top owns the pads,
-// including one IOBUF per PMOD pin.
+// at 0x00_0100 (user guide sections 7, 16, 21). A lit LED, a pressed key and
+// an ON switch are 1. PMOD3 sits behind a TXS0108E auto-direction shifter
+// (weak drive, not for open-drain buses). The top owns the pads.
 //
 // Registers (acked one cycle after req; other offsets read 0):
 //   0x00 LED_OUT     RW [7:0] LED k = bit k when LED_MODE = 0
@@ -24,8 +23,8 @@
 //   0x24 MISC_OUT    RW [15:0] the top's spare outputs (see ku5p_board.sv)
 // PMOD bits: PMODx_k is bit 8x+k.
 //
-// Debounce: the debounced level follows the input once it has disagreed at
-// DEBOUNCE_MS consecutive 1 ms ticks, i.e. after 9-10 ms by default.
+// Debounce: the level follows an input that has disagreed for DEBOUNCE_MS
+// consecutive 1 ms ticks (9-10 ms by default).
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

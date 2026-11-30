@@ -83,7 +83,7 @@ exercises every peripheral from a PC.
 | Sensors | Barometer (SPI; the schematic says MS5611, the fitted part behaves as an MS5607), header for a DS18B20 1-Wire temperature sensor |
 | Other | 4-pin PWM fan header (12V) |
 | Power | 12V from the DC connector or the PCIe slot, two ADP5054 quad buck regulators |
-| Tools | Vendor examples use **Vivado 2024.1** |
+| Tools | The vendor examples are Vivado 2024.1 projects. This repository's example design builds with Vivado 2026.1 ([requirements](../README.md#tools)) |
 
 ### Block diagram
 
@@ -784,7 +784,7 @@ IDELAY, on the PHY's own output timing.
   Mb/s with DIFF_SSTL12, its PLL fed from the pixel clock, a byte a word
   clock (pixel × 5/4) per lane, `data_from_fabric[0]` sent first. Behind a
   10-to-8 gearbox (`hh-hdmi`'s `hdmi_gearbox_10to8`) it meets timing on this
-  board; no sink has displayed it yet. The example design here stays at
+  board, but its output has not been confirmed on a sink. The example design here stays at
   720p60 on an OSERDESE3.
 
 ### HPD is wired like a sink's, and cannot be read
@@ -1136,7 +1136,7 @@ The two boards are **not pin-compatible**. Do not use RK-XCKU5P-F constraint fil
 
 - It recommends **SD 2.0 cards of 8–32 GB** (SDHC) for its SD test. That agrees with the SDHC/SDXC requirement of this board's SD example ([section 15](#15-micro-sd-card)).
 - The FMC GTY lanes are specified for **25 Gb/s**.
-- Its factory test uses an FMC loopback card and gets 12 GTY links (4 QSFP + 8 FMC) in IBERT. The same approach should work here.
+- Its factory test uses an FMC loopback card and gets 12 GTY links (4 QSFP + 8 FMC) in IBERT. The same approach applies to this board's FMC lanes, but it has not been tried here.
 
 ---
 

@@ -5,8 +5,8 @@
 // development board. There is no processor: the host PC reaches a 32-bit
 // register bus through a UART bridge on each CP2105 port, and every
 // peripheral is a slave on that bus (pl/board/SPEC.md has the protocol and
-// the address map, each module's header its registers, and pl/README.md
-// what has been measured).
+// the address map, each module's header its registers, and
+// doc/hh-xcku5p-design.md what has been measured).
 //
 // Clocks:
 //   clk        100 MHz register clock, MMCM from the 50 MHz oscillator U1
@@ -833,7 +833,7 @@ module ku5p_board #(
       .O(eth_txclk_fab)
   );
 
-  // Channel map (pl/README.md). Every count is against clk, which is the
+  // Channel map (doc/hh-xcku5p-design.md, section 5.1). Every count is against clk, which is the
   // 50 MHz U1 multiplied up, so each reading is that clock's frequency on
   // U1's timebase: channel 0 compares the two board oscillators X1 and U1.
   ku5p_freq_bank #(

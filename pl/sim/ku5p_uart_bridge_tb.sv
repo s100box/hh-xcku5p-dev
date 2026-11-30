@@ -4,32 +4,15 @@
 // ku5p_uart_bridge_tb -- both UART bridges, the arbiter and the decoder,
 // driven by real serial bits from a bench-side host UART at 921,600 baud.
 //
-// Slaves on the decoder's ports:
-//   ddr4 (0x1000, 1,024 words)  memory, acks 1-6 cycles after req
-//   eth  (0x1_0000, 8,192 words) memory, acks 1-2 cycles after req
-//   sd   (0x2000)               never acks: every access times out
-//   qsfp (0x4000)               a FIFO-like register: each read returns the
-//                               next value of a counter, each write is logged
-//   the rest                    ack next cycle with a tag naming the slave
-//
-// Host port 0 runs at exactly 921,600 baud; host port 1 runs 0.4 % fast, as
-// a real CP2105's divider may. Every reply byte is checked, with its stop
-// bit, and no byte may arrive that was not expected. Checked:
-//   - ping on both ports (N ignored) -> 5A 00 4B 55 35 50;
-//   - write/read 1 word (CMD 02/01), bursts of 256 words both ways, data
-//     containing A5 and 5A bytes, address bits 1:0 ignored;
-//   - fixed-address CMD 03/04: four distinct bus reads / writes to one
-//     address, in order;
-//   - an unknown CMD -> 5A 02, nothing else, and the port still works;
-//   - garbage before A5 is ignored;
-//   - reads and writes to the never-acking slave -> status 01, DEAD_BEEF
-//     for the words that timed out and real data for the ones that did not;
-//   - unmapped reads -> status 00, data 0;
-//   - a frame abandoned by a 25 ms pause in its data, one abandoned by a
-//     25 ms pause in its header, and one abandoned by a framing error, all
-//     leave no trace (the partial write never happens) and the next command
-//     is answered; a 15 ms pause does NOT abandon a frame;
-//   - both ports issuing 256-word bursts and pings at once: every reply intact.
+// The decoder's slaves: memories on ddr4 (acks 1-6 cycles) and eth (1-2), a
+// never-acking sd, a FIFO-like qsfp register, and tagged answers elsewhere.
+// Host port 1 runs 0.4 % fast, as a CP2105's divider may. Every reply byte is
+// checked with its stop bit, and no unexpected byte may arrive. Checked: ping;
+// single-word and 256-word reads and writes, data holding A5/5A; fixed-address
+// CMD 03/04; an unknown CMD; garbage before A5; timeouts (status 01, DEAD_BEEF
+// only for the words that timed out); unmapped reads; frames abandoned by a
+// 25 ms pause or a framing error leaving no trace while 15 ms does not; and
+// both ports bursting at once.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

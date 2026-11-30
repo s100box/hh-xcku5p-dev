@@ -1,4 +1,4 @@
-# WORKFLOW
+# hh-xcku5p-dev bench workflow
 
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 <!-- SPDX-FileCopyrightText: 2026 Howard M. Harte -->
@@ -65,8 +65,9 @@ overlap each other.
   does. `m138peer.configure()` always issues a PMA reset, so the `ku5p.py`
   commands are safe; hand-written scripts must do the same (CTRL bit 1).
 - **The Zynq's counters are 32 bits.** They saturate after 2^32 40-bit words:
-  about 26 s at 6.25 Gb/s and 52 s at 3.125. `zynq-m138` splits long runs
-  into windows; `qsfp-peer` limits `--seconds` itself.
+  about 27 s at 6.25 Gb/s and 55 s at 3.125. `qsfp-peer` caps `--seconds`
+  at 95 % of that (15, 26 and 52 s), and `zynq-m138` splits long runs into
+  windows of that length.
 - **Never write I2C addresses 0x58-0x5F** on the XCKU5P's EEPROM bus (the ID
   page lock is permanent).
 - **The Zynq's SFP transmitters are off until TX_DISABLE is driven low.** A

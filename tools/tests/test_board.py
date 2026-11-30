@@ -9,6 +9,7 @@ import os
 import re
 import tempfile
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 from ku5p import (baro, ddr, ds18b20, eeprom, eth, fanbeep, flash, freq, gpio, hdmi, qsfp, sd, sysinfo,
@@ -263,6 +264,17 @@ class Eeproms(BoardCase):
         ee = Eeprom(I2C(self.br, 0x840), U25)
         ee.write(0x7FB8, bytes(range(24)))                          # 8 bytes in one page, 16 in the next
         self.assertEqual(bytes(self.m.u25.mem[0x7FB8:0x7FD0]), bytes(range(24)))
+
+    def test_identification_page_writes_never_reach_the_bus(self):
+        from ku5p.i2c import I2C, I2CError, U25, Eeprom
+
+        bus = mock.Mock(spec=I2C)
+        for addr in range(0x58, 0x60):
+            with self.subTest(addr=hex(addr)):
+                dev = Eeprom(bus, replace(U25, addr7=addr))
+                with self.assertRaisesRegex(I2CError, "refusing to write.*identification page"):
+                    dev.write(0, b"\x00")
+        self.assertEqual(bus.mock_calls, [])
 
 
 class Sensors(BoardCase):

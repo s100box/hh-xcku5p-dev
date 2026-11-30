@@ -7,32 +7,19 @@
 // (MISO), D02 (W#) and D03 (HOLD#/RESET#) driven high. This is the device's
 // only STARTUPE3; the rest of the design must not add another.
 //
-// Start-up: STARTUPE3 ignores the first three USRCCLKO cycles while it hands
-// CCLK to the fabric, so after EOS the block sends 128 clocks (6.25 MHz) with
-// the flash selected and D00 high -- which also ends any continuous-read mode
-// left by configuration -- then 128 deselected (STATUS.WARM meanwhile).
+// After EOS the block sends 128 warm-up clocks with the flash selected and D00
+// high (STARTUPE3 drops the first three, and the burst ends any continuous-read
+// mode), then 128 deselected. Chip select is manual; a DATA write or XFER read
+// runs one byte and acks after it. SCK = 100 MHz / (2 * (DIV + 1)).
 //
-// Transfers: chip select is manual (CTRL.CS); writing DATA or reading XFER
-// runs one byte and the bus ack waits for its eighth clock (under 4,400 clk
-// at DIV 255, including the half period after FCS_B falls), so the host
-// never polls. SCK = 100 MHz / (2 * (DIV + 1)); MISO is sampled on the clk
-// edge that raises SCK, half a period after launch, which must cover
-// USRCCLKO-to-CCLK, tCLQV and the D01 path: ample at the default 12.5 MHz,
-// marginal at 25 MHz. A byte with CS = 0 is eight dummy clocks.
-//
-// Write protection: the flash holds the board's boot bitstream. Unless UNLOCK
-// holds 0x464C_5348 ("FLSH"), FCS_B falls only once the selection's first byte
-// (the opcode) is on this allow-list:
+// Unless UNLOCK holds 0x464C_5348 ("FLSH"), FCS_B falls only once the
+// selection's first byte (the opcode) is on this allow-list:
 //   03 0B 13 0C reads, 05 70 status, 9E 9F 5A ID/SFDP, B5 85 65 C8 read config
 //   and extended address, 4B E8 E2 A7 read OTP/lock/freeze, 06 WREN, 04 WRDI,
 //   50 clear flag status.
-// A refused opcode leaves FCS_B high for the rest of that CS assertion, sends
-// no clocks, returns 0xFF for every byte, and sets LOCK_ERR and OPCODE. An
-// allow-list, so an opcode nobody thought of is refused too. What it keeps
-// out: programs and erases (incl. 42 PROGRAM OTP, irreversible); non-volatile
-// settings the configuration read depends on (01, B1, E3/E4, A6, 2C/28/29);
-// and volatile state that would break a PROGRAM_B reconfiguration (B7/E9,
-// C5, 81, 61, E5, B9, 75/7A, 66/99). A lone WREN only sets WEL; WRDI clears it.
+// A refused opcode sends no clocks, returns 0xFF and sets LOCK_ERR and OPCODE.
+// What the list keeps out, MISO timing and command sequences:
+// doc/hh-xcku5p-design.md section 3.1.
 //
 // Registers (64-byte window; reset values in []):
 //   0x00 CTRL    RW [0] CS: select the flash for the next bytes [0]
@@ -45,9 +32,6 @@
 //   0x10 DIV     RW [7:0] half-period in clk cycles minus 1 [3]; 0 acts as 1
 //   0x14 UNLOCK  RW write the magic to unlock, anything else to lock;
 //                   reads [0] = unlocked [0]
-//
-// JEDEC ID: CTRL=1, DATA=0x9F, XFER x 3 (20 BB 18 = MT25QU128), CTRL=0.
-// Read: CTRL=1, DATA=0x03 and a[23:16], a[15:8], a[7:0], XFER x n, CTRL=0.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

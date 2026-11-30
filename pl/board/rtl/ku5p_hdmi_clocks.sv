@@ -4,25 +4,18 @@
 // ku5p_hdmi_clocks -- the HDMI pixel, word and bit clocks for 1280x720p60,
 // exact, from the board's only single-ended oscillator (50 MHz, E18).
 //
-// hdmi_serializer_us needs all three clocks phase-locked off one VCO with
-// integer dividers, so the VCO must be n x 371.25 MHz: 1113.75 or 1485 in the
-// MMCME4's range. From 50 MHz, 1485 needs M = 148.5 (above the 128 maximum)
-// and 1113.75 needs a fractional M = 111.375 at a 10 MHz PFD, the floor of
-// the range, on a 371 MHz serial clock. So two MMCMs are cascaded through a
-// BUFG, every divider an integer:
+// hdmi_serializer_us needs all three phase-locked off one VCO at a multiple of
+// 371.25 MHz with integer dividers, which one MMCM cannot reach from 50 MHz
+// (user guide section 14), so two are cascaded through a BUFG:
 //
 //   u_mmcm_ref   50 MHz  D=1  M=27  VCO 1350     CLKOUT0 /50  ->  27 MHz
 //   u_mmcm_tmds  27 MHz  D=1  M=55  VCO 1485     CLKOUT0 /20  ->  74.25 MHz pixel
 //                                                CLKOUT1 /16  ->  92.8125 MHz word
 //                                                CLKOUT2 /4   -> 371.25 MHz bit
 //
-// The three outputs share rising edges every 80 VCO periods (4 pixel = 5 word
-// = 20 bit). All values are within the UltraScale+ -2 MMCM ranges (DS922);
-// the simulation model (pl/sim/stubs/prims_hdmi.sv) checks the parameters the
-// instances carry. Feedback is internal (nothing needs deskew). u_mmcm_tmds
-// is held in reset until u_mmcm_ref locks; `locked` (both) is asynchronous to
-// every clock, so each domain synchronizes it. The top buffers the 50 MHz pin
-// once and shares that BUFG with the register clock's MMCM.
+// All values are within the UltraScale+ -2 MMCM ranges (DS922), which the
+// simulation model (pl/sim/stubs/prims_hdmi.sv) checks. u_mmcm_tmds is held in
+// reset until u_mmcm_ref locks; `locked` is asynchronous to every clock.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

@@ -28,8 +28,9 @@ pyserial (`pip install pyserial`). The commands that drive an RK-ZYNQ7100
 client (`ssh`) from the PATH, with key authentication, and need `sh` and
 `devmem` on the Zynq. The tool uses nothing else.
 
-When a serbridge (`../../retrosim-transports/serbridge/README.md#sharing-the-port-rfc-2217`)
-started with `--listen` holds the CP2105's port, the tool opens it through the
+When a serbridge started with `--listen` holds the CP2105's port (see
+"Sharing the port: RFC 2217" in `doc/serbridge-guide.md` of the sibling
+repository `retrosim-transports`), the tool opens it through the
 bridge over RFC 2217 instead (`ku5p/bridgeport.py`, a copy of
 `retrosim-transports/serbridge/clients/python/bridgeport.py`): the bridge logs
 the session and other tools can use the port at the same time. With no bridge
@@ -523,7 +524,7 @@ stays on when the command ends.
 
 ```
   mode 1280x720, VIC 4
-  STATUS 0x0f: MMCMs locked, TMDS aligned, SLIP none
+  STATUS 0x09: MMCMs locked, TMDS aligned, SLIP none
   HPD live 0, debounced 0, 0 change(s) since reset/clear  (HPD is not readable on this board: ... section 14)
   frames advancing: 121 in ~2 s = 60.008 frames/s (60.000 expected)
   pattern 0 (color bars), solid #808080
@@ -880,6 +881,7 @@ all: PASS -- 18 PASS, 0 FAIL, 2 SKIP
 |---|---|
 | `ku5p.py` | the command line: argument parsing and the `all` table |
 | `ku5p/bridge.py` | the UART bridge protocol client |
+| `ku5p/bridgeport.py` | opening the serial port, through a serbridge when one holds it |
 | `ku5p/regs.py` | window bases of the address map |
 | `ku5p/report.py` | `Result` (report lines, verdict), hexdump |
 | `ku5p/sysinfo.py` | info, USR_ACCESS decoding, both-ports |
@@ -931,6 +933,8 @@ pre-commit hook runs them.
 - `test_ports.py` finds the CP2105 in port lists shaped like Windows' and
   Linux's, and refuses to guess with none, two, or ports it cannot tell
   apart.
+- `test_freshness.py` runs `pl/board/freshness.sh` under bash against
+  scratch inputs; it is skipped where bash is absent.
 - `test_bridge.py` covers framing, splitting at 256 words, fixed-address
   commands, bus-timeout status, unknown commands, garbage before the sync
   byte, and short replies.

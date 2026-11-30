@@ -4,32 +4,12 @@
 // ku5p_freq_chan -- one channel of ku5p_freq_bank: counts meas_clk edges
 // while the gate is high, and hands the count to clk.
 //
-// meas_clk domain (no reset: its clock may not exist, and a reset release
-// would need that clock; every flop has an initial value, and the first gate
-// edge starts a clean window):
-//   - the gate crosses in through a two-flop synchronizer (plus one more flop
-//     to see its falling edge);
-//   - while it is high the counter counts; when it falls, the count is copied
-//     to `latched` and `tog` flips; while it is low the counter is held at 0.
-//   - The counter is split so it runs at the top of the ~420 MHz range: an
-//     8-bit low part, and a 24-bit high part whose enable is a flop
-//     (lo == 8'hFE registered, i.e. "lo wraps at the next edge"). The long
-//     carry chain therefore never sits behind a comparator in one cycle.
-//
-// clk domain:
-//   - `tog` crosses through a two-flop synchronizer; each change of it
-//     publishes `latched` into `hz` and advances `updates`. `latched` changes
-//     on the same meas_clk edge as `tog`, so it has settled for at least the
-//     two synchronizer cycles when it is sampled, and it does not change
-//     again for a whole gate period: a quasi-static bus with no synchronizer
-//     (the clock groups in ku5p_board_timing.tcl leave the path untimed).
-//   - At every gate_fall the channel checks whether a result arrived since
-//     the previous gate_fall. If not, the clock is dead (or slower than the
-//     gate's low time can catch): hz is set to 0 and updates stands still.
-//     A clock that stops therefore reads 0 within two gate periods.
-//
-// The measurement is (meas edges in GATE clk cycles), +/-1 for the
-// synchronizer's uncertainty at each gate edge.
+// The meas_clk side has no reset (its clock may not exist): every flop has an
+// initial value and the first gate edge starts a clean window. The counter is
+// split (an 8-bit low part, a 24-bit high part enabled by a registered
+// lo == 8'hFE) to run near 420 MHz. A toggle publishes `latched`, quasi-static
+// for a whole gate period, into clk; a gate period with no result reads 0. The
+// count is +/-1. See doc/hh-xcku5p-design.md section 3.1.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

@@ -3,24 +3,15 @@
 //-----------------------------------------------------------------------------
 // ds18b20_model -- behavioral DS18B20 (externally powered) on a 1-Wire line.
 //
-//   * Reset: the line held low for 470 us or more; 30 us after it rises the
-//     part answers with a 120 us presence pulse.
-//   * Slots start at a falling edge. The part samples a written bit 30 us
-//     after the edge; a 0 it sends is held low for 30 us from the edge.
-//   * ROM commands: 0x33 READ ROM, 0x55 MATCH ROM, 0xCC SKIP ROM, 0xF0 SEARCH
-//     ROM (0xEC ALARM SEARCH: no alarm, so the part drops out).
-//   * Function commands: 0x44 CONVERT T (read slots return 0 until the
-//     conversion ends, CONV_NS at 12 bits, halved per resolution step; the
-//     scratchpad takes TEMP_RAW when it starts),
-//     0xBE READ SCRATCHPAD (9 bytes, byte 8 = CRC8), 0x4E WRITE SCRATCHPAD
-//     (TH, TL, config), 0x48 COPY (a no-op: TH/TL/config are one copy here),
-//     0xB8 RECALL, 0xB4 READ POWER SUPPLY (1 = external supply).
-//   * present = 0 disconnects the part (no presence pulse, no answer).
-//   * Timing checker: a reset low for 470 us up to 480 us, write-1 low outside
-//     1..15 us, write-0 low outside 60..120 us, a read slot the part answers
-//     with 1 low outside 1..15 us, falling edges less than 61 us apart (a
-//     60 us slot plus 1 us recovery); each is counted in timing_errs and
-//     printed.
+// Reset is 470 us or more low; 30 us after it rises the part answers with a
+// 120 us presence pulse. Slots start at a falling edge: the part samples a
+// written bit 30 us after it and holds a 0 it sends for 30 us. ROM commands
+// 33/55/CC/F0 (EC: no alarm, so the part drops out); function commands 44
+// CONVERT T (the scratchpad takes TEMP_RAW, read slots return 0 for CONV_NS,
+// halved per resolution step), BE READ SCRATCHPAD (byte 8 the CRC8), 4E, 48 (a
+// no-op), B8, B4 (1 = external supply). present = 0 disconnects it.
+// timing_errs counts out-of-spec reset, write and read low times and slots
+// closer than 61 us.
 //
 // dq is the line level; dq_pull = 1 pulls it low.
 //-----------------------------------------------------------------------------

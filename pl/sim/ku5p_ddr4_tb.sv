@@ -3,29 +3,14 @@
 //-----------------------------------------------------------------------------
 // ku5p_ddr4_tb -- ku5p_ddr4 against mig_ui_bfm, through the register bus.
 //
-// clk is 100 MHz and ui_clk an unrelated ~202 MHz, so every register access
-// really crosses ku5p_bus_cdc. The checks:
-//   * before calibration: STATUS.CALIB = 0, START and a single-word read are
-//     refused (REFUSED flags set, nothing reaches the UI);
-//   * single-word: a write lands in exactly one lane of the right beat (BFM
-//     backdoor: the neighboring lanes keep their values, so app_wdf_mask
-//     works), app_addr = (byte address >> 2) & ~7 (the BFM's last_addr),
-//     reads return the addressed lane, AUTOINC streams across a beat boundary;
-//   * BIST, every pattern: zero errors, the right beat counts, and what
-//     landed in the BFM's memory is what the documented formula says for that
-//     address (an independent model here, not the RTL's function);
-//   * bandwidth counters: with no stalls a write run takes exactly one cycle
-//     a beat and a read run one cycle a beat plus the latency, with many
-//     reads outstanding; with 25% stalls the counts stay within bounds;
-//   * a write-only run reads nothing and a read-only run writes nothing;
-//   * faults: a poked lane gives exactly one error with the right address,
-//     lane, expected and actual; a stuck DQ bit gives an error in every beat
-//     it touches and shows in ERR_BITS; a dead address line (BFM alias_mask)
-//     is caught, first error at the base with the aliased data as actual;
-//   * ABORT ends a run cleanly and the next run passes; LEN = 0 ends at once;
-//     single-word access during a run is refused;
-//   * the BFM saw no protocol violation in the whole run (hold rules, BL8
-//     alignment, write data and commands within one beat of each other).
+// clk is 100 MHz and ui_clk an unrelated ~202 MHz, so every access crosses
+// ku5p_bus_cdc. Checked: refusals before calibration; single-word writes that
+// land in exactly one lane (app_wdf_mask), app_addr, AUTOINC across a beat;
+// every BIST pattern against an independent model of the documented formula;
+// exact bandwidth counts with no stalls and bounded ones at 25% stalls;
+// write-only and read-only runs; a poked lane, a stuck DQ bit and a dead
+// address line (BFM alias_mask) reported with the right details; ABORT,
+// LEN = 0 and refusals during a run; and no BFM protocol violation anywhere.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

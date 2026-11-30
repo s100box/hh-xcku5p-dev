@@ -5,13 +5,10 @@
 // capture (e.g. from an ADV7611 receiver) can be checked exactly.
 //
 // Input is the raster position (cx, cy), blanking included; output is that
-// pixel's RGB one clock later, the one-pixel lag hh-hdmi's hdmi_encoder
-// expects. Outside the active area (cx >= 1280 or cy >= 720) it is black.
-// x = cx, y = cy below; colors are {R, G, B} in hex.
-//
-// Frame tick: the clock with (cx, cy) = (0, 720), the first blanking line,
-// so a frame never changes under the raster. `frames` counts ticks since
-// reset: 0 while the first frame is drawn.
+// pixel's RGB one clock later, as hdmi_encoder expects, black outside
+// 1280x720. Colors are {R, G, B} in hex. `frames` counts frame ticks (at
+// (cx, cy) = (0, 720), so a frame never changes under the raster), 0 during
+// the first frame.
 //
 // sel 0  BARS, the same layout as the hh-rk-zynq7100-dev design's pattern.
 //        First match wins:

@@ -12,15 +12,18 @@
 #
 # Exits 2 when Verible is not found; the commit hook reports that and skips.
 set -eu
-top=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+# The repository root, two levels above this script. git rev-parse is not
+# used: inside a hook in a linked worktree GIT_DIR is set, and
+# --show-toplevel then answers with the current directory.
+top=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$top"
 _build="${RETROSIM_BUILD:-$top/../retrosim-build}"
 [ -f "$_build/hooks/gate-env.sh" ] && . "$_build/hooks/gate-env.sh"
 unset _build
 if ! command -v verible-verilog-lint >/dev/null 2>&1 ||
    ! command -v verible-verilog-format >/dev/null 2>&1; then
-    echo "lint.sh: Verible not found (set VERIBLE_ROOT or pin verible_root" \
-         "in retrosim-build/toolchain.ninja)" >&2
+    echo "lint.sh: Verible not found (set VERIBLE_ROOT or verible_root" \
+         "in retrosim-build/toolchain.local.ninja)" >&2
     exit 2
 fi
 files=$(git ls-files '*.sv')

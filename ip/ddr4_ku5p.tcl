@@ -23,7 +23,7 @@
 # interface runs at a quarter of the memory clock, so 1250 ps gives a 200 MHz
 # UI, a rate the consumers' fabric logic is built for; the parts are backward
 # compatible. On the board this configuration calibrates and passes the
-# ku5p_board BIST (pl/README.md).
+# ku5p_board BIST (doc/hh-xcku5p-design.md, section 8).
 
 proc ddr4_ku5p_generate {} {
     set part   $::env(DDR4_PART)

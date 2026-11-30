@@ -2,31 +2,23 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // Simulation models of the Xilinx primitives the serial-peripheral blocks use
-// (ku5p_qspi, ku5p_sysmon). Behavioral only: ports and parameters match the
-// UltraScale+ library, so the same RTL synthesizes against the real ones;
-// SYSMONE4's DRP_LATENCY is the one model-only parameter (the RTL leaves it
-// at its default).
+// (ku5p_qspi, ku5p_sysmon), with UltraScale+ ports and parameters so the same
+// RTL synthesizes against the real ones; SYSMONE4's DRP_LATENCY is the one
+// model-only parameter.
 //
-// STARTUPE3  the configuration interface AND the flash behind it: an
-//            spi_flash_model (pl/sim/models/spi_flash_model.sv, which must be
-//            in the file list) on CCLK = USRCCLKO, FCS_B = FCSBO, D00..D03
-//            = DO/DTS, with DI reading the pins (pulled up). The first three
-//            USRCCLKO cycles do not reach CCLK, as on the silicon after
-//            configuration. EOS rises at 100 ns. CCLK and D01 each have 2 ns
-//            of path delay. Checker (errs): while FCS_B is low, DTS must be
-//            4'b0010 (D01 an input, the rest driven) with W#/HOLD# high, and
-//            USRCCLKTS/FCSBTS low. Reach the flash as <inst>.u_flash.
-// SYSMONE4   the DRP as a 256 x 16 register file. Status registers 00h-3Fh
-//            are read-only and preloaded with measurements (below); a write
-//            to 03h is the soft reset (min/max restart from the current
-//            values). 40h-63h, 68h-6Bh and 7Ah-7Ch load from their INIT_
-//            parameters (53h takes a 125 degC OT default unless INIT_53[3:0]
-//            is 0011); the rest read 0 until written. DRDY comes
-//            DRP_LATENCY DCLK cycles after DEN. A DEN while a request is
-//            outstanding counts in drp_errs. Measurements (override with
-//            defines): KU5P_SYSMON_TEMP 16'hA379 (45.0 degC), KU5P_SYSMON_VCCINT
-//            16'h4889 (0.850 V), KU5P_SYSMON_VCCAUX 16'h999A (1.800 V),
-//            KU5P_SYSMON_VCCBRAM 16'h4889 (0.850 V).
+// STARTUPE3  the configuration interface and an spi_flash_model behind it
+//            (which must be in the file list; reach it as <inst>.u_flash). The
+//            first three USRCCLKO cycles do not reach CCLK, as on the silicon;
+//            EOS rises at 100 ns; CCLK and D01 have 2 ns of path delay. errs
+//            counts a selection without DTS 4'b0010, W#/HOLD# high and
+//            USRCCLKTS/FCSBTS low.
+// SYSMONE4   the DRP as a 256 x 16 register file: 00h-3Fh read-only
+//            measurements (KU5P_SYSMON_TEMP/VCCINT/VCCAUX/VCCBRAM defines,
+//            default 45.0 degC, 0.850, 1.800, 0.850 V), 03h the soft reset,
+//            40h-63h, 68h-6Bh and 7Ah-7Ch from INIT_ parameters (53h a 125 degC
+//            OT default unless INIT_53[3:0] is 0011). DRDY follows DEN by
+//            DRP_LATENCY DCLK cycles; a DEN while one is outstanding counts in
+//            drp_errs.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

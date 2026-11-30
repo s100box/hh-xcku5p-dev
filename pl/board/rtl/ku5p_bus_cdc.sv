@@ -4,29 +4,12 @@
 // ku5p_bus_cdc -- carries one register-bus request from the register clock
 // (s_clk) to a slave in another clock (m_clk), and its acknowledge back.
 //
-// Toggle handshake: s_req flips req_tgl; the far side sees the flip through a
-// two-flop synchronizer and issues a one-cycle m_req. The slave's m_ack
-// captures m_rdata and flips ack_tgl, which comes back the same way. The
-// address, write data and direction are held in s_clk registers for the whole
-// exchange (the bus contract already holds them until ack), so the far side
-// samples them only after the synchronized toggle says they are stable -- no
-// multi-bit value crosses unguarded. Read data likewise is held in an m_clk
-// register until the next request.
-//
-// The register-bus decoder times a request out after 65,536 s_clk cycles, so
-// a far domain whose clock is dead (no Ethernet link, GTY in reset) cannot
-// hang the host. A request abandoned that way is still in flight here, so
-// while it is, a new request is NOT launched (the decoder times it out too),
-// and the late acknowledge of the abandoned one is swallowed rather than
-// being taken as the answer to a later request.
-//
-// Either reset clears both sides asynchronously, with release synchronized
-// separately to each clock. This also captures a reset pulse while a clock
-// is stopped, so the two toggle pairs always restart together. Resetting one side alone would
-// otherwise leave the toggles out of step, replaying the last request or
-// producing an acknowledge nobody asked for. A request abandoned by the reset
-// is never acknowledged; the decoder times it out. A stopped domain remains
-// in reset until its clock resumes and its two-stage release has completed.
+// A toggle handshake each way; address, write data and direction stay in s_clk
+// registers for the whole exchange and read data in an m_clk register, so no
+// multi-bit value crosses unguarded. A request the decoder has timed out is
+// still in flight here: no new request launches until it ends, and its late
+// acknowledge is swallowed. Either reset clears both sides. See
+// doc/hh-xcku5p-design.md section 3.1.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

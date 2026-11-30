@@ -5,18 +5,9 @@
 // bandwidth, single-word access, and status, on the MIG's native UI (ddr4_0,
 // ip/ddr4_ku5p.tcl). The UI side runs in ui_clk (200 MHz) behind ku5p_bus_cdc;
 // STATUS alone is answered in clk, so calibration and a dead ui_clk stay
-// visible when a request into that domain cannot complete.
-//
-// Address mapping (UI_AW 28 / UI_DW 256): app_addr counts 4-byte device
-// words, app_addr = byte_address >> 2 with [2:0] = 0, so each command moves
-// one 32-byte BL8 beat; 1 GB wraps.
-// Lane j of the beat (data[32j+31:32j]) is the word at beat_address + 4j,
-// little-endian. app_wdf_mask is active-high suppress, one bit per byte.
-//
-// Write pairing: a write command and its data beat are presented together and
-// each retires on its own ready; neither stream may run more than one beat
-// ahead. A data beat pushed ahead of its command can mispair the whole stream
-// by one burst.
+// visible. app_addr = byte_address >> 2, one 32-byte BL8 beat per command, and
+// a write command never runs more than one beat from its data (address
+// mapping and write pairing: doc/hh-xcku5p-design.md section 3.1).
 //
 // Registers (byte offsets; anything else reads 0 and ignores writes):
 //   0x000 STATUS       RO [0] CALIB  [1] UI_CLK_OK (ui_clk toggled in the last

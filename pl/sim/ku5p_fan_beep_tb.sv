@@ -3,26 +3,14 @@
 //-----------------------------------------------------------------------------
 // ku5p_fan_beep_tb -- fan PWM and tach, buzzer.
 //
-// The main instance runs at CLK_HZ = 1 MHz with PWM_HZ = 25 kHz (a 40-clock
-// PWM period, a 1,000-clock millisecond and a 1,000,000-clock tach window)
-// and a 20-clock tach filter. A second instance at 400 kHz with a 1-clock
-// filter drives the tach count into saturation. Checked:
-//   - reset: duty 255, the pin held LOW (fan line high = full speed) for
-//     whole periods, force_off 0;
-//   - for duty 0, 1, 64, 128, 254, 255 the pin is the exact inverse of a
-//     PWM whose line is high ceil(duty*40/255) clocks per period, in one
-//     run per period; FAN_TACH[17] shows the line (at duty 255 and 0);
-//   - force_off holds the pin high (line low) whatever the duty, and
-//     FAN_TACH[17] shows it;
-//   - tach: 137 real pulses inside one window, with 1- and 15-clock glitches
-//     (under the filter) between them, read 137; the next quiet window reads
-//     0; the live bit follows; TACH_WINDOWS advances; a pulse rate above
-//     65,535/s reads 65535;
-//   - buzzer: off = pin low; a half period of 7 gives a 14-clock square
-//     wave, and BEEP_LEFT reads sounding with no timer; writing 0 silences
-//     it at once; BEEP_MS reads back; BEEP_MS = 3 stops it after 3 ms
-//     (within 60 clocks) and clears BEEP_HALF and BEEP_LEFT, with BEEP_LEFT
-//     counting down meanwhile; BEEP_MS = 0 never stops.
+// The main instance runs at CLK_HZ = 1 MHz (a 40-clock PWM period, a
+// 1,000-clock millisecond, a 1,000,000-clock tach window, a 20-clock tach
+// filter); a second at 400 kHz with a 1-clock filter saturates the tach count.
+// Checked: the reset state (full speed); the pin as the exact inverse of a PWM
+// high ceil(duty*40/255) clocks for duty 0, 1, 64, 128, 254, 255; force_off;
+// 137 tach pulses among sub-filter glitches reading 137, a quiet window 0, and
+// saturation at 65535; and the buzzer's square wave, silence, auto-off timing
+// and BEEP_LEFT countdown.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

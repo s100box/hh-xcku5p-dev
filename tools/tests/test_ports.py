@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from ku5p import ports
 
 
-def info(device, vid=0x10C4, pid=0xEA70, serial="01660305", description="", location=None, interface=None):
+def info(device, vid=0x10C4, pid=0xEA70, serial="00000001", description="", location=None, interface=None):
     return SimpleNamespace(device=device, vid=vid, pid=pid, serial_number=serial, description=description,
                            location=location, interface=interface)
 
@@ -44,7 +44,7 @@ class FindPorts(unittest.TestCase):
     def test_two_boards(self):
         other = [info("COM30", serial="99", description="x: Standard COM Port"),
                  info("COM31", serial="99", description="x: Enhanced COM Port")]
-        with self.assertRaisesRegex(ports.PortError, "2 CP2105s.*01660305.*99"):
+        with self.assertRaisesRegex(ports.PortError, "2 CP2105s.*00000001.*99"):
             ports.find(WINDOWS + other)
 
     def test_one_port_unclassified(self):

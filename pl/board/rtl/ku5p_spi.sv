@@ -6,12 +6,10 @@
 // tied low on the board, selecting SPI). The schematic says MS5611; the
 // fitted part computes as an MS5607, and the SPI commands are the same.
 //
-// Chip select is manual (CTRL.CS). Writing DATA or reading XFER runs one byte
-// and the bus ack waits for its eighth clock (at most 4,096 clk at DIV 255,
-// inside the decoder's timeout), so the host never polls. SCLK = 100 MHz /
-// (2 * (DIV + 1)): 2 MHz at reset; DIV below 2 acts as 2 (16.7 MHz, the part
-// allows 20). MOSI changes while SCLK is low; MISO is sampled at the rising
-// edge.
+// Chip select is manual (CTRL.CS); writing DATA or reading XFER runs one byte
+// and acks after its eighth clock, so the host never polls. SCLK = 100 MHz /
+// (2 * (DIV + 1)), 2 MHz at reset; DIV below 2 acts as 2. The MS5607 command
+// sequences: doc/hh-xcku5p-design.md section 3.1.
 //
 // Registers (64-byte window; reset values in []):
 //   0x00 CTRL    RW [0] CS: 1 = drive CSB low [0]
@@ -20,11 +18,6 @@
 //   0x08 XFER    R  send 0x00, return the byte received; W acts as DATA
 //   0x0C STATUS  RO [0] BUSY  [8] live MISO  [9] CSB driven low
 //   0x10 DIV     RW [7:0] half-period in clk cycles minus 1 [24]
-//
-// Commands (CS = 1 around each): RESET 0x1E, then wait 2.8 ms. PROM word n:
-// 0xA0 + 2n, XFER x 2 (word 7's low nibble is the CRC4, AN520). Convert D1
-// 0x40 + 2 * osr or D2 0x50 + 2 * osr (osr 0..4), wait up to 9.1 ms, then
-// 0x00 and XFER x 3; a result of 0 means the conversion had not finished.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

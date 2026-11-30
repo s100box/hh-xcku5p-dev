@@ -3,17 +3,11 @@
 //-----------------------------------------------------------------------------
 // ku5p_tone -- a stereo 16-bit sine-tone source for the HDMI audio islands.
 //
-// Runs in the pixel clock beside hh-hdmi's hdmi_encoder. The encoder's audio
-// source (hdmi_audio_src) samples audio_l/audio_r on an internal clock
-// enable, audio_en, made by a fractional divider: the period alternates
-// between div_max and div_max + 1 pixel clocks under an 8-bit accumulator of
-// div_frac, averaging div_max + div_frac/256 (1546 + 224/256 = 1546.875 =
-// 74.25 MHz / 48 kHz). audio_en is not a port, so this module repeats that
-// divider register for register. Given the same clock, the same reset and
-// the same div_max/div_frac, sample_stb is high in exactly the cycles
-// audio_en is. On that edge the encoder latches the sample already on
-// audio_l/audio_r and this module replaces it with the next one, so every
-// sample is sent exactly once, one sample period after it was made.
+// It repeats hdmi_audio_src's fractional sample divider register for register
+// (audio_en is not a port), so with the same clock, reset and div_max/div_frac,
+// sample_stb is high in exactly the cycles audio_en is; the encoder latches
+// the current sample on that edge and this module replaces it, so each sample
+// is sent once (doc/hh-xcku5p-design.md section 3.1).
 //
 // Sample n (n = 0 at the first sample_stb after reset or after en rises)
 // is, per channel,

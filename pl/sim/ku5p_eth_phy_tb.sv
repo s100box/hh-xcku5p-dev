@@ -4,25 +4,14 @@
 // ku5p_eth_phy_tb -- the PHY reset and AN-strap sequence of ku5p_eth, on the
 // pins.
 //
-// The bench builds what the board and the top build: RXD7 and RX_ER are
-// pads with the board's 10K pull-ups (R157, R148), the FPGA's IOBUF drives
-// them when *_oe, and a PHY model latches AN[1:0] = {RX_ER, RXD7} at the
-// rising edge of PHYRST_n and starts driving its receive bus (idle, low)
-// PHY_DRV_DLY clocks later. A pad that ever resolves to X is two drivers
-// fighting. It checks:
-//   * power-on: PHYRST_n low from reset for >= PHY_RST_CYC clocks, no strap
-//     drive (STRAP_EN defaults off), AN latched 11 from the resistors;
-//     STATUS shows the settle phase with PHY_BUSY set, RUN comes no sooner
-//     than PHY_SETTLE_CYC after the rise, and PHY_BUSY clears in RUN;
-//     STRAP_HOLD resets to its default
-//   * a host reset with STRAP_EN and AN = 00, 01, 10: PHYRST_n falls at
-//     once, the pins are driven for the whole low time, the drive is still
-//     on at the rising edge, the PHY latches the value asked for, the drive
-//     ends STRAP_HOLD clocks after the rise, and nothing ever contends
-//   * STRAP_HOLD is programmable
-//   * PHY_HOLD keeps PHYRST_n low (phase 0, PHY_BUSY) until it is cleared,
-//     then one full low period follows
-//   * a reset with STRAP_EN off latches 11 and never drives
+// RXD7 and RX_ER are pads with the board's 10K pull-ups (R157, R148) and the
+// FPGA's IOBUF; a PHY model latches AN[1:0] = {RX_ER, RXD7} as PHYRST_n rises
+// and drives its receive bus PHY_DRV_DLY clocks later, so a pad that resolves
+// to X is two drivers fighting. Checked: the power-on sequence (PHY_RST_CYC
+// low, no strap drive, AN latched 11, settle and RUN timing, the STRAP_HOLD
+// default); host resets with STRAP_EN and AN 00/01/10 driven through the
+// rising edge and released STRAP_HOLD clocks later, never contending; a
+// programmable STRAP_HOLD; PHY_HOLD; and a reset with STRAP_EN off.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

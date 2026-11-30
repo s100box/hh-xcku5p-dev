@@ -8,16 +8,11 @@
 // CMD6. High speed is a build parameter, not a register bit, because
 // hh_sdcard ties sd_sd4's run-time hs_enable_i high.
 //
-// Init is explicit: out of reset the engine is held (SD_CLK low, CMD/DAT
-// released) until the host writes CTRL.INIT, which may be written at any time
-// and aborts whatever is running. There is no card-detect pin; STATUS.PRESENT
-// after an INIT is the only presence signal. With no card, INIT ends with
-// ERR_CODE 1 within milliseconds; INIT_TIMEOUT_CYCLES (3 s) is the backstop.
-//
-// Write safety: the card may hold disk images other designs boot from. A
-// block WRITE is refused (the card sees nothing, WR_REFUSED sets) unless
-// UNLOCK holds 0x5344_5752 ("SDWR"). The unlock is spent by the next WRITE
-// request, performed or not, and by INIT.
+// Init is explicit: the engine is held until the host writes CTRL.INIT (which
+// aborts whatever runs); with no card-detect pin, STATUS.PRESENT after an INIT
+// is the only presence signal. A WRITE is refused unless UNLOCK holds
+// 0x5344_5752 ("SDWR"), and one unlock admits one WRITE request
+// (doc/hh-xcku5p-design.md sections 3.1 and 6).
 //
 // Registers (byte offsets; anything else reads 0 and ignores writes):
 //   0x000 CTRL    W  [0] INIT  [1] READ (block LBA -> buffer)  [2] WRITE

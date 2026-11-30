@@ -4,37 +4,17 @@
 // ku5p_hdmi_tb -- the HDMI block from the register bus to the serial lanes,
 // read back through a TMDS decoder in the bench.
 //
-// Built with VENDOR_XILINX_US, so the lanes go through the OSERDESE3 path of
-// hdmi_serializer_us and the MMCM / OSERDESE3 models of
-// pl/sim/stubs/prims_hdmi.sv (which check the MMCM settings' legality and
-// input period).
-//
-// The decoder samples the four lanes mid-bit, finds the symbol boundary on
-// the clock lane (1111100000, LSB first) like a sink, and then:
-//   - STRUCTURE: once it has seen a vsync rise (with its hsync rise, inside a
-//     data island) it tracks (x, y) from CEA-861 VIC 4 constants written
-//     here, and checks every symbol of every line: video 1280 wide on rows
-//     0-719, the video preamble (CTL 01/00) x8 and guard x2 before each
-//     video line (and only then), the island preamble (01/01) x8, guard x2,
-//     320 TERC4 characters (10 packets), guard x2 on every line, control
-//     symbols elsewhere, and hsync / vsync on channel 0 (control codes and
-//     TERC4 bits) at exactly x 1390-1429 and lines 724/1390 .. 729/1390;
-//   - PIXELS: on the lines the sequence names, all 1280 decoded pixels
-//     against the pattern reference (the documented layout, written here);
-//   - ISLANDS (self-synchronizing, always on): BCH on every packet; audio
-//     sample packets (layout 0, 4 samples), ACR (N = 6144, CTS 74250), AVI
-//     (VIC 4, no active format), and the SPD naming the design ("hh",
-//     "ku5p_board"); audio InfoFrames are counted only; the audio sample
-//     rate from AUD_EN to frame 2 against 74.25 MHz / 48 kHz; and the tone:
-//     left repeats every 32 samples (inc 2^27), right every 64 (2^26), peak
-//     8191 at amp 0x4000 -- so a dropped or repeated sample anywhere fails.
-// The raster is moved forward with a force on the DUT's cy (the decoder
-// re-synchronizes on the next vsync), so frames 1 and 2 are reached in a
-// few dozen lines each. The sequence covers clock legality and periods,
-// register reset values, patterns 0-4 each written mid-frame, the frame
-// counter, HPD debounce and HPD_CHANGES, OUT_EN, VID_EN = 0 and an MMCM
-// reset and relock. Every pixel clock it also checks ku5p_tone's sample_stb
-// == the encoder's audio_en.
+// Built with VENDOR_XILINX_US, so the lanes go through hdmi_serializer_us's
+// OSERDESE3 path and the MMCM / OSERDESE3 models of pl/sim/stubs/prims_hdmi.sv.
+// The decoder samples mid-bit, finds the symbol boundary on the clock lane
+// like a sink, and checks every symbol of every line against CEA-861 VIC 4
+// constants written here (periods, preambles, guards, 10-packet islands, sync
+// positions), all 1280 pixels of chosen lines against the documented patterns,
+// and every island (BCH, audio sample packets, ACR N 6144 / CTS 74250, AVI,
+// SPD, the sample rate, and a tone whose period makes any dropped or repeated
+// sample fail). A force on the DUT's cy moves the raster forward between
+// checks. Every pixel clock it also checks ku5p_tone's sample_stb against the
+// encoder's audio_en.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

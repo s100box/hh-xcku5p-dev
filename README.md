@@ -15,7 +15,7 @@ Board listing: [XCKU5P development board on AliExpress](https://www.aliexpress.u
 |---|---|
 | [Board guide](doc/XCKU5P_User_Guide.md) | Hardware, pin provenance, electrical limits, and validation status. |
 | [Design](doc/hh-xcku5p-design.md) | Architecture, clocks, register blocks, safety interlocks, and verification. |
-| [Coverage](doc/coverage.md) | Measured simulation baseline, source revisions, and uncovered cases. |
+| [Coverage](doc/coverage.md) | Measured simulation baseline, its collection scope, and uncovered cases. |
 | [PL build guide](pl/README.md) | Bitstream configurations, synthesis, and programming. |
 | [Block contract](pl/board/SPEC.md) | RTL conventions, register bus, and UART protocol. |
 | [Host tool](tools/README.md) | Setup and command reference. |
@@ -47,7 +47,7 @@ below.
 | A POSIX shell (bash for `build.sh`; Git Bash on Windows) | the build and the bench runner |
 | Python 3.9 or later, and pyserial | `tools/ku5p.py`. Its unit tests need only Python. `qsfp-peer --zynq`, `eyescan --zynq` and `zynq-m138` also run `ssh` from the PC. |
 | Python 3.10 or later | shared simulation, coverage, and hook checks in `retrosim-build` |
-| [Verible](https://github.com/chipsalliance/verible) (`verible-verilog-lint`, `verible-verilog-format`); verified with v0.0-4053 | `pl/sim/lint.sh` and the commit hook's lint and format check. Found through `VERIBLE_ROOT` or the `verible_root` pin in `retrosim-build/toolchain.ninja` |
+| [Verible](https://github.com/chipsalliance/verible) (`verible-verilog-lint`, `verible-verilog-format`); verified with v0.0-4053 | `pl/sim/lint.sh` and the commit hook's lint and format check. Found through `VERIBLE_ROOT`, else `verible_root` in the host's untracked `retrosim-build/toolchain.local.ninja`, else `~/verible/verible-*` (`retrosim-build/hooks/gate-env.sh` resolves it) |
 | Verilator 5 (`--timing`), a C++20 compiler and `make` on POSIX, or Visual Studio with CMake/Ninja on Windows | `pl/sim/cov.sh`, the optional coverage report; not a gate |
 
 ### Sibling repositories
@@ -93,7 +93,7 @@ Only the listed RTL cores and SD card model are used from these siblings.
 Their standalone CPU/firmware demonstrations and Rust harnesses have additional
 dependencies, documented in their own READMEs; those are not needed for
 `ku5p_board`. The optional serial-port sharing service is described in the
-[host-tool guide](tools/README.md).
+[host-tool guide](doc/host-tool-guide.md).
 
 ## Getting started
 
@@ -107,7 +107,7 @@ python tools/ku5p.py all
 
 Run the verification commands below before synthesis. See the
 [PL build guide](pl/README.md#getting-started) for line-rate selection and
-programming options, and the [host-tool guide](tools/README.md) for serial ports.
+programming options, and the [host-tool guide](doc/host-tool-guide.md#serial-ports) for serial ports.
 
 **Hardware safety:** never write I2C addresses `0x58`–`0x5F` on the EEPROM
 bus; identification-page locking is permanent. The host tool keeps the SD

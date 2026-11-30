@@ -4,31 +4,13 @@
 // ku5p_hdmi -- the HDMI output at 0x00_3000: 1280x720p60 (CEA VIC 4) with
 // 48 kHz stereo audio, test patterns, a sine tone, HPD and the 5V switch.
 //
-// Board (user guide section 14): TMDS on bank 65 through OBUFDS in the top
-// (this module ends at the serial bits); OUT_EN (Y16) switches 5V to the
-// connector; HPD (AB16) via an SN74LVC2G07, wired as a sink's would be, so
-// on this board it reads 0 with or without a monitor. DDC and CEC reach no
-// FPGA pin, so no EDID is read: the mode is fixed at 720p60 RGB with 48 kHz
-// 16-bit L-PCM. The sink must support this fixed format; the board cannot
-// discover its supported modes.
-//
-// Clocks: clk_pix 74.25, clk_word 92.8125 and clk_bit 371.25 MHz come from
-// ku5p_hdmi_clocks. The registers stay in clk rather than behind ku5p_bus_cdc,
-// so STATUS (which reports the MMCM lock) reads even with no pixel clock.
-// Crossings: the configuration bundle goes clk -> clk_pix by toggle handshake
-// and is held while a copy is in flight, so it is never torn; VID_EN is a
-// synchronized level; a frame toggle comes back and is counted in clk; lock,
-// gearbox status and HPD are two-flop synchronized. Hence the HDMI clocks are
-// one clock group asynchronous to clk (ku5p_board_timing.tcl), inside which
-// the pixel-to-word gearbox stays timed (see hdmi_serializer_us). A write
-// reaches the pixel domain within a few clocks, so a pattern change may split
-// one frame.
-//
-// Video: raster -> ku5p_video_pattern -> hdmi_encoder (hh-hdmi; 1650 x 750,
-// H 1280/110/40/220, V 720/5/5/20, sync +/+, 10 data-island packets per line)
-// -> four hdmi_serializer_us (D0 blue, D1 green, D2 red, clock 10'b1111100000).
-// Audio: ku5p_tone, on the encoder's sample divider (1546 + 224/256 pixel
-// clocks = 48 kHz exactly).
+// TMDS leaves through OBUFDS in the top (user guide section 14). DDC and CEC
+// reach no FPGA pin and HPD is wired as a sink's, so the mode is fixed at
+// 720p60 RGB with 48 kHz 16-bit L-PCM. The registers stay in clk rather than
+// behind ku5p_bus_cdc, so STATUS reads even with no pixel clock; the
+// configuration crosses to clk_pix as a held bundle by toggle handshake.
+// Clocks, crossings and the video/audio chain: doc/hh-xcku5p-design.md
+// section 3.1.
 //
 // Registers (acked one cycle after req; unmapped offsets read 0):
 //   0x00 CTRL        RW reset 0x0000_0003

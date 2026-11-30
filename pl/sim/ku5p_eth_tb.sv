@@ -4,29 +4,14 @@
 // ku5p_eth_tb -- ku5p_eth driven over its two bus windows exactly as the host
 // tool does, against a GMII link-partner model.
 //
-// The model runs RX_CLK (125 MHz, or 25 MHz, or stopped), captures what the
-// MAC puts on TXD/TX_EN (sampled on GTX_CLK's falling edge, mid-eye, since
-// the adapter launches data on the same rising edge it forwards), can echo a
-// captured frame back, and injects frames with a good FCS, a bad FCS or
-// RX_ER. It checks:
-//   * wrapper ID; emac BOARD_ID 0x04; the reset MAC 02:00:00:5C:05:04 (bytes
-//     0 and 3-5); PHYRST_n low at power-on then released; LINK and TXCLK_OK
-//     come up with a 125 MHz RX_CLK, emac STATUS[4] follows, RXCLK_KHZ in band
-//   * set the MAC and read it back
-//   * transmit a 42-byte frame: 7 x 0x55, 0xD5, the 42 bytes, 18 pad zeros,
-//     FCS over 60 bytes (LSB first), TX_EN exactly 72 clocks; IRQ_STATUS[1]
-//     sets; TX_FRAMES counts it; the echo arrives back as a 60-byte frame
-//     whose bytes (and retained FCS) are read out of the RX window
-//   * inject a 100-byte frame to our MAC; RX_LEN, bytes, FCS in the window;
-//     release empties STATUS[0]; RX_FRAMES and RX_BURSTS count it
-//   * a frame to another unicast MAC is counted but not queued
-//   * a bad-FCS frame to our MAC: queued with STATUS[2], RX_FCS_ERR = 1
-//   * a frame with RX_ER: RX_PHY_ERR = 1, STATUS[2]
-//   * two frames back to back: RX_DEPTH 2, read out in order
-//   * CNT_CLEAR zeroes the counters
-//   * RX_CLK at 25 MHz: present, not gigabit, no link, RXCLK_KHZ in band;
-//     stopped: nothing present, RXCLK_KHZ 0, TXCLK_OK 0; LINK_MODE force up
-//     and force down, then auto again
+// The model runs RX_CLK at 125 MHz, 25 MHz or stopped, captures TXD/TX_EN on
+// GTX_CLK's falling edge (mid-eye, since the adapter launches on the edge it
+// forwards), can echo a frame back, and injects frames with a good FCS, a bad
+// FCS or RX_ER. Checked: the IDs, the reset MAC and link bring-up; MAC
+// write-back; a 42-byte frame padded to 60 with its FCS in exactly 72 TX_EN
+// clocks, and its echo read from the RX window; receive, release and the
+// counters; the address filter; bad FCS and RX_ER; two frames in order;
+// CNT_CLEAR; and the 25 MHz, stopped and forced LINK_MODE cases.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

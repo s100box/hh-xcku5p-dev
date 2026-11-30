@@ -2,29 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // ku5p_qspi_tb -- ku5p_qspi through the STARTUPE3 model to an MT25QU model
-// (pl/sim/stubs/prims_serial.sv, pl/sim/models/spi_flash_model.sv).
-// Checked:
-//   - start-up: WARM and BUSY while the burst runs, EOS after; the flash sees one
-//     all-ones selection of 125 clocks (128 sent, 3 swallowed by STARTUPE3)
-//     and nothing else; a transfer asked for during the burst waits for it;
-//   - JEDEC ID 20 BB 19 (the model's 256 Mb default, so a 4-byte address
-//     above 16 MB has an array behind it; the board's MT25QU128 reads
-//     20 BB 18); 03 READ, 0B FAST READ, 13 4-byte READ above 16 MB against
-//     the array pattern; READ STATUS with WREN/WRDI toggling WEL;
-//   - SCK = 12.5 MHz at reset DIV, 25 MHz at DIV 0 (clamped to 1); the DATA
-//     write acknowledges only after the byte;
-//   - locked: every opcode on the modifying list (programs, erases, WRSR,
-//     config writes, OTP, 4-byte mode, reset, deep power-down, ...) and an
-//     unknown one are refused: FCS_B never falls, the flash counts no
-//     selection, clock or opcode, bytes read 0xFF, REFUSING holds until CS
-//     drops, LOCK_ERR (W1C) and OPCODE report it, the array is unchanged --
-//     including after a WREN;
-//   - a wrong UNLOCK value leaves it locked; with the magic value (UNLOCK
-//     reads 1), WREN + PAGE PROGRAM (WIP seen) and a 4 KB erase work; locking
-//     again refuses again;
-//   - dummy clocks with CS = 0 select nothing and are not refusals; JEDEC ID
-//     still reads right at 25 MHz; the STARTUPE3 pin-control and flash
-//     mode-0 / W# / HOLD# checkers stay clean.
+// (pl/sim/stubs/prims_serial.sv, pl/sim/models/spi_flash_model.sv). Checked:
+// the start-up burst (125 all-ones clocks reach the flash); the model's 256 Mb
+// JEDEC ID 20 BB 19 and the 3- and 4-byte reads; WEL; SCK at 12.5 and 25 MHz
+// with the ack after the byte; while locked, every modifying opcode and an
+// unknown one refused with no selection, 0xFF data and LOCK_ERR/OPCODE, the
+// array unchanged even after WREN; a wrong UNLOCK, then the magic for a page
+// program and a 4 KB erase, then relocking; and CS = 0 dummy clocks, with the
+// pin-control and flash-mode checkers clean.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

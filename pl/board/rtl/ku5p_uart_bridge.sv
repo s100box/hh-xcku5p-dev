@@ -1,33 +1,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
-// ku5p_uart_bridge -- one CP2105 UART port to one register-bus master.
+// ku5p_uart_bridge -- one CP2105 UART port to one register-bus master, 8N1 at
+// BAUD, speaking SPEC.md's "The UART bridge protocol" (frames abandoned after
+// TIMEOUT_MS of silence or a framing error).
 //
-// Protocol (SPEC.md, "The UART bridge protocol"), 8N1 at BAUD, big-endian:
-//   host -> board   A5 CMD A23..16 A15..8 A7..0 N [ (N+1) x 4 data, writes ]
-//   board -> host   5A STATUS [ (N+1) x 4 data for reads, 4 ID bytes for ping ]
-//   CMD 00 ping (STATUS then the 4-byte design ID), 01/02 read/write N+1 words
-//   at incrementing addresses, 03/04 read/write N+1 words at one address;
-//   any other CMD replies 5A 02 after its header. STATUS [0] a word timed out on the
-//   bus (it reads 32'hDEAD_BEEF)  [1] unknown CMD. Address bits 1:0 are
-//   ignored and the address wraps within 24 bits.
-//
-// Framing: bytes before an A5, and bytes arriving while a command executes or
-// replies, are discarded. More than TIMEOUT_MS between two bytes of a frame,
-// or a byte with a framing error, abandons the frame.
-//
-// The whole command goes through a 256 x 32 buffer (one RAMB18). Write data is
+// The whole command goes through a 256 x 32 buffer (one RAMB18): write data is
 // collected before the bus is requested, so an abandoned frame writes nothing
-// and the bus is never held for the ~11 ms a 256-word frame takes to arrive.
-// Reads gather every word before the reply starts, because STATUS precedes
-// the data and must say whether any word timed out.
-//
-// Bus side: m_lock holds the arbiter's grant (ku5p_bus_arb) from before the
-// first request through the last ack; one request is outstanding at a time.
-//
-// Baud: uart_baud_dds synthesizes 16 x BAUD exactly on average, each edge
-// within one clk of ideal, without accumulating. An integer divider from
-// 100 MHz would give 892,857 baud, 3.1 % slow.
+// and the bus is never held while a frame arrives, and reads gather every word
+// first because STATUS precedes the data. m_lock holds the arbiter's grant for
+// the whole command. uart_baud_dds makes 16 x BAUD exactly on average; an
+// integer divider from 100 MHz would be 3.1 % slow.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

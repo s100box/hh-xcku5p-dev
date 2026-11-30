@@ -2,33 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // spi_flash_model -- behavioral MT25QU serial NOR flash, x1 (extended SPI)
-// protocol only, mode 0.
+// protocol only, mode 0. It models the schematic's 256 Mb MT25QU256 (ID
+// 20 BB 19) so benches reach the 4-byte-address commands above 16 MB; the
+// fitted MT25QU128 (20 BB 18) has the same command set.
 //
-// It models the 256 Mb MT25QU256 the schematic lists (32 MB address space,
-// ID 20 BB 19) so benches reach the 4-byte-address commands above 16 MB; the
-// board's fitted MT25QU128 (20 BB 18) has the same command set.
+// Reads: 03/0B (3-byte, 4-byte after B7), 13/0C, 9F/9E, 05, 70, 5A, and
+// B5/85/65/C8 at their defaults. Writes need WEL: 02 PAGE PROGRAM (1 -> 0
+// only, 256-byte wrap), 20/D8 erases and their 4-byte forms 12/21/DC, C7/60
+// bulk erase, each holding WIP for WIP_NS; 06, 04, B7/E9. The array reads a
+// fixed pattern(a) except a 64 KB writable window at WIN_BASE. A selection
+// starting 0xFF is the start-up burst and is ignored (ones_selects). op_seen[]
+// and selections count traffic; errs counts mode, W#/HOLD#, partial-program
+// and out-of-window faults.
 //
-//   * Reads: 03 READ and 0B FAST READ (3-byte address; 4-byte after B7),
-//     13 / 0C (4-byte address), 9F/9E READ ID (JEDEC_ID then 0x10 0x44 and
-//     zeros), 05 READ STATUS (bit 1 WEL, bit 0 WIP), 70 READ FLAG STATUS
-//     (bit 7 = ready), 5A READ SFDP ("SFDP" at 0), B5/85/65/C8 read
-//     configuration registers (erased/default values).
-//   * Writes (need WEL, cleared after each): 02 PAGE PROGRAM (bits only go
-//     1 -> 0, 256-byte page wrap), 20 4 KB and D8 64 KB erase, their 4-byte
-//     address forms 12 / 21 / DC, C7/60 bulk erase (window only). WIP stays
-//     set for WIP_NS after each. 06 WREN, 04 WRDI, B7/E9 4-byte address mode.
-//   * The array reads back a fixed pattern (pattern(a)) except in a 64 KB
-//     writable window at WIN_BASE, which starts with the same pattern.
-//   * A selection whose first byte is 0xFF is the start-up all-ones burst
-//     and is ignored (counted in ones_selects).
-//   * Every opcode that selects the part is counted in op_seen[opcode];
-//     selections counts the S# falls.
-//   * Checker (errs): C high at an S# edge, W#/HOLD# not high while
-//     selected, a program ending mid-byte, an erase of the wrong length, a
-//     program or erase outside the window.
-//
-// DQ1 (the part's output) is driven TCLQV_NS after the falling C edge and
-// floats while S# is high.
+// DQ1 is driven TCLQV_NS after the falling C edge and floats while S# is
+// high.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

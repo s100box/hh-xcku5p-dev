@@ -4,18 +4,11 @@
 // ku5p_onewire -- 1-Wire master for the DS18B20 on header J11 (DQ = W13,
 // 4.7K pull-up; the probe is powered from 3.3V, so no strong pull-up).
 //
-// The fabric makes the reset/presence sequence and the time slots; the host
-// does ROM commands, CONVERT T, READ SCRATCHPAD and the CRC8. Commands and
-// results are queued (32 deep each), so a transaction is one bridge write
-// frame plus one read frame. dq_oe = 1 pulls the line low; dq_i is
-// synchronized here.
-//
-// Standard-speed timing, Maxim AN126 (us): A 6, B 64, C 60, D 10, E 9, F 55,
-// G 0, H 480, I 70, J 410. Write 1: low A, release B. Write 0: low C, release
-// D. Read: low A, release E, sample, wait F. Reset: low H, release I, sample
-// presence, wait J. The line must be high before every slot and reset; if it
-// stays low for 1 ms, or is still low at the end of J, STUCK sets, PRESENCE
-// clears and the rest of the queue is discarded.
+// The fabric makes the reset/presence sequence and the standard-speed time
+// slots (Maxim AN126); the host does ROM commands, conversion and the CRC8.
+// Commands and results queue 32 deep. A line low for 1 ms, or still low at the
+// end of a reset, sets STUCK and discards the queue. Slot timing and the
+// temperature sequence: doc/hh-xcku5p-design.md section 3.1.
 //
 // Registers (64-byte window; reset values in []):
 //   0x00 CMD     W  push a command (a push when full is dropped and sets OVR).
@@ -28,10 +21,6 @@
 //   0x08 RXDATA  RO [7:0] last READ_BYTE, or the last READ_BIT in [0] [0]
 //   0x0C RXFIFO  RO pop: [7:0] oldest result, [31] EMPTY
 //   0x10 LEVELS  RO [7:0] command-queue level, [23:16] RXFIFO level
-//
-// Temperature: RESET, WRITE_BYTE 0xCC, 0x44; READ_BIT until 1 (<= 750 ms);
-// RESET, 0xCC, 0xBE, READ_BYTE x 9; the CRC8 over all 9 is 0 and
-// T = (int16)(b1:b0) / 16 degC.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

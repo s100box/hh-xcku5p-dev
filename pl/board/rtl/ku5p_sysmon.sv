@@ -10,20 +10,9 @@
 // complete. After a timeout, new accesses return bit 31 without issuing DEN
 // until the original DRDY arrives. A late answer is discarded, never reused.
 //
-// Configuration (the board grounds VP/VN and DXP/DXN, so only the on-die
-// sensors and the internal reference are used):
-//   40h = 1000h  16-sample averaging for the channels in 4Ah
-//   41h = 2FFEh  continuous sequence, alarms 0-6 off, calibration on, OT on
-//   42h = 2000h  ADCCLK = DCLK / 32 = 3.125 MHz (limit 5.2 MHz)
-//   43h = 000Fh  user-supply alarms off
-//   48h = 4701h  sequence: calibration, temperature, VCCINT, VCCAUX, VCCBRAM
-//   4Ah = 4700h  average all four
-//
-// Results (16-bit codes, top 10 bits significant): 00h temperature, 01h VCCINT,
-// 02h VCCAUX, 06h VCCBRAM; 20h-23h their maxima and 24h-27h minima, since
-// configuration or a write to 03h (soft reset); 3Fh flags.
-// T degC = code * 509.3140064 / 65536 - 280.23087870 (internal reference);
-// V = code * 3.0 / 65536.
+// The board grounds VP/VN and DXP/DXN, so only the on-die sensors are used.
+// Configuration, result registers and conversions: doc/hh-xcku5p-design.md
+// section 3.1.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

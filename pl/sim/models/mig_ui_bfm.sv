@@ -3,39 +3,24 @@
 //-----------------------------------------------------------------------------
 // mig_ui_bfm -- SIMULATION ONLY. The UltraScale+ DDR4 MIG's native user
 // interface as ip/ddr4_ku5p.tcl builds it (4:1, app_addr 28 bits, 256-bit
-// beats, BL8 so one command = one beat), for benches of the blocks that drive
-// it. It models the interface contract, not DDR4 timing.
+// beats, BL8 so one command = one beat): the interface contract, not DDR4
+// timing.
 //
-// Behavior
-//   * ui_clk_sync_rst for 17 rising edges after sys_rst falls, init_calib_complete
-//     CALIB_CYCLES later.
-//   * UI reset discards queued commands, write data and scheduled read replies.
-//     Memory and cumulative statistics are retained; this models interface
-//     reset, without asserting a physical DRAM retention guarantee.
-//   * Commands enter an in-order queue (CMD_QDEPTH); write data enters its own
-//     FIFO (WDF_DEPTH). app_rdy / app_wdf_rdy drop when those are full, and
-//     also at random on stall_pct percent of cycles (a runtime knob).
-//   * The queue retires one command a cycle, in order. A write retires when
-//     its data beat is present (masked, app_wdf_mask 1 = byte NOT written); a
-//     read snapshots memory then -- so it sees every write ahead of it and
-//     none behind it -- and is returned after a random latency in
-//     [lat_min, lat_max], never before the read ahead of it (in order).
-//   * Memory is MEM_BEATS beats. The beat index is app_addr >> 3 with the
-//     bits in alias_mask cleared, modulo MEM_BEATS -- a bench keeps its
-//     traffic inside the window, or sets alias_mask to model an address line
-//     that does not work. Never-written beats read a fill value derived from
-//     the index that no BIST pattern produces.
-//   * stuck_en forces read-data bit stuck_bit to stuck_val (a stuck DQ line).
+// ui_clk_sync_rst lasts 17 edges after sys_rst falls and calibration follows
+// CALIB_CYCLES later; a UI reset discards queued commands, write data and read
+// replies but keeps memory. Commands (CMD_QDEPTH) and write data (WDF_DEPTH)
+// queue separately, with app_rdy / app_wdf_rdy dropping when full and on
+// stall_pct percent of cycles. Commands retire one a cycle in order: a write
+// when its masked beat is present, a read by snapshotting memory and replying
+// after a random latency in [lat_min, lat_max], in order. The beat index is
+// app_addr >> 3 with the alias_mask bits cleared, modulo MEM_BEATS;
+// never-written beats read a fill no BIST pattern produces; stuck_en forces
+// one DQ bit.
 //
-// Protocol checks (each counts in proto_errors and prints the first few):
-//   app_en before calibration; app_cmd other than 000/001; app_addr[2:0] != 0;
-//   app_wdf_end != app_wdf_wren; a command or data beat presented and not
-//   accepted that is withdrawn or changed next cycle; the write data stream
-//   and the write command stream more than PAIR_SLACK beats apart.
-//
-// Statistics: n_wr, n_rd (commands retired), max_rd_out (the most read
-// commands accepted and not yet returned at once), last_addr/last_cmd (the
-// last accepted).
+// proto_errors counts protocol violations (app_en before calibration, a bad
+// app_cmd or app_addr[2:0], app_wdf_end != app_wdf_wren, a withdrawn or
+// changed unaccepted beat, data and commands more than PAIR_SLACK beats
+// apart). Statistics: n_wr, n_rd, max_rd_out, last_addr/last_cmd.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

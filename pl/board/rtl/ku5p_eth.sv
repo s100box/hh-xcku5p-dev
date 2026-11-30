@@ -3,46 +3,13 @@
 //-----------------------------------------------------------------------------
 // ku5p_eth -- gigabit Ethernet: hh-emac's emac_core on the RTL8211EG (GMII,
 // bank 87, strapped; no MDC/MDIO), plus the PHY reset, strap and link-detect
-// wrapper the PHY needs because nothing can manage it. Two slaves in clk;
-// the host-side guide with full bit descriptions is pl/board/ETH_HOST.md.
-//
-// Window 0x01_0000: emac_core byte n is the word at 0x1_0000 + 4n (data in
-// [7:0]). TX buffer n 0x000-0x7FF, RX window 0x800-0xFFF, registers 0x1000+r
-// (see hh-emac's rtl/emac_core.sv). MDIO registers are unconnected; the
-// wrapper writes PHY_STATE (r 0x16) = 0x05 once after reset, so emac STATUS[4]
-// follows the wrapper's LINK. emac_core's packet-RAM reads are registered, so
-// every access is strobed for one cycle and captured on the next.
-//
-// Window 0x01_8000: wrapper registers
-//   0x00 ID          RO 0x4554_4801 ("ETH", version 1)
-//   0x04 CTRL        RW [0] PHY_RESET (W1, reads 0)  [1] PHY_HOLD (PHYRST_n low)
-//                       [2] STRAP_EN  [4:3] STRAP_AN = AN[1:0] (AN0 on RXD7,
-//                       AN1 on RX_ER)  [9:8] LINK_MODE 00/11 auto, 01 up, 10 down
-//   0x08 STATUS      RO [0] PHYRST_n  [1] PHY_BUSY  [2] STRAP_DRIVE
-//                       [3] RXCLK_PRESENT (>= 1 MHz)  [4] RXCLK_GIGABIT (two
-//                       windows at 120..130 MHz)  [5] LINK  [6] TXCLK_OK (RX_CLK
-//                       present, packet domain out of reset)  [7] EMAC_IRQ
-//                       [9:8] PHASE 0 low, 1 strap, 2 settle, 3 run
-//   0x0C RXCLK_KHZ   RO RX_CLK cycles per 1 ms window
-//   0x10 STRAP_HOLD  RW [15:0] clk cycles the strap drive persists after
-//                       PHYRST_n rises (default 1000)
-//   0x14 CNT_CLEAR   WO [0] zero the counters below
-//   0x20 TX_FRAMES, 0x24 RX_BURSTS, 0x28 RX_FRAMES (preamble + SFD, before the
-//   address filter), 0x2C RX_FCS_ERR, 0x30 RX_PHY_ERR: RO, 32-bit, wrapping
-//
-// In LINK_MODE auto, LINK is a clock test, not a carrier test: RX_CLK in
-// band at 125 MHz (the only rate this gigabit-only MAC can use) with PHYRST_n
-// high. RX_BURSTS climbing is the proof of a live link.
-//
-// The AN straps are latched when PHYRST_n rises (RTL8211E datasheet 7.16:
-// reset low >= 10 ms, 30 ms before use; here 20 ms and 40 ms), and the board
-// pulls RXD7/RX_ER up, so the strap drive must still be on at the rising edge.
-// STRAP_EN defaults off: a driven 1 could fight the PHY, and the pull-ups
-// already give 11.
-//
-// The packet path runs on the PHY's RX_CLK (GTX_CLK is forwarded from it by
-// an ODDRE1), so there is no transmit without a link clock. The counters are
-// kept in that domain as Gray codes, so a stopped clock freezes them.
+// wrapper the PHY needs because nothing can manage it. Two slaves in clk:
+// emac_core's byte bus at 0x01_0000 (byte n at 0x1_0000 + 4n) and the wrapper
+// registers at 0x01_8000; pl/board/ETH_HOST.md is their register map and the
+// host guide. In LINK_MODE auto, LINK is a clock test (RX_CLK in band at
+// 125 MHz), not a carrier test. The packet path runs on the PHY's RX_CLK, with
+// GTX_CLK forwarded from it, so there is no transmit without a link clock.
+// See doc/hh-xcku5p-design.md section 3.1.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

@@ -1,28 +1,18 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
-// ms56xx_model -- behavioral MS5611-01BA03 in SPI mode (mode 0 checked).
-// The board's fitted barometer is an MS5607, which has the same SPI command
-// set and PROM layout; only its compensation formulas (host side) differ.
+// ms56xx_model -- behavioral MS5611-01BA03 in SPI mode (mode 0 checked). The
+// board's fitted MS5607 has the same SPI commands and PROM layout; only its
+// host-side compensation differs.
 //
-//   * Commands, one per CSB-low window: 0x1E RESET (PROM reload, 2.8 ms),
-//     0xA0..0xAE PROM read (16 bits, MSB first), 0x40..0x48 CONVERT D1 and
-//     0x50..0x58 CONVERT D2 (OSR 256..4096, conversion 0.60/1.17/2.28/4.54/
-//     9.04 ms), 0x00 ADC read (24 bits, MSB first).
-//   * The ADC read returns 0 if no conversion has finished since the last
-//     read, or if a conversion is still running (the datasheet's rules).
-//   * While CSB is low and no data is being shifted out, SDO shows the
-//     conversion state: 0 converting (or reloading after RESET), 1 done
-//     (end-of-conversion indicator).
-//   * PROM: word 0 factory data, C1..C6 the MS5611 datasheet's example values,
-//     word 7 low nibble the CRC4 of application note AN520.
-//   * D1/D2 results: the datasheet example 9085466 / 8569150.
-//   * connected = 0: SDO floats and nothing answers.
-//   * Checker (errs): SCLK period < 50 ns (20 MHz), SCLK high at a CSB edge
-//     (the master is mode 0), SDI changing less than 5 ns before a rising
-//     SCLK edge, a CSB-low window that is not a whole number of bytes, an
-//     unknown command or OSR, a command other than RESET or ADC read during
-//     reset or conversion.
+// Commands, one per CSB-low window: 1E RESET (PROM reload, 2.8 ms), A0..AE
+// PROM read, 40..48 / 50..58 CONVERT D1 / D2 (OSR 256..4096, 0.60 to 9.04 ms),
+// 00 ADC read (24 bits; 0 if no conversion has finished since the last read,
+// or one is running). With CSB low and nothing shifting, SDO is the
+// end-of-conversion indicator. PROM C1..C6 and the D1/D2 results (9085466 /
+// 8569150) are the datasheet's example values; word 7's low nibble is the
+// AN520 CRC4. connected = 0 floats SDO. errs counts SCLK above 20 MHz, mode
+// violations, SDI setup under 5 ns, partial bytes and illegal commands.
 //
 // SDI is sampled on the rising SCLK edge; SDO changes on the falling edge.
 //-----------------------------------------------------------------------------

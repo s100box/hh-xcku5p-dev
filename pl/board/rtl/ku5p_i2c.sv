@@ -8,18 +8,11 @@
 // GPIO MISC_OUT[3:1] selects one (see ku5p_board).
 //
 // The fabric makes bus conditions and moves bytes; the host does the device
-// protocol. Commands are queued, so a whole transaction is one bridge frame
-// (CMD 0x04 to CMD), and the bytes read pop from RXFIFO in another (CMD 0x03).
-// Pins are open-drain (oe = 1 pulls low); the inputs are two-flop
-// synchronized here.
-//
-// Timing: a bit is four phases of PRESCALE+1 clk cycles, SCL low for two (SDA
-// changes after the first) and high for two (SDA sampled after the first), so
-// SCL = 100 MHz / (4 * (PRESCALE+1)): 249 gives 100 kHz, 64 the fastest that
-// meets Fast-mode tLOW >= 1.3 us. START hold, repeated-START setup, STOP setup
-// and bus-free time are two phases. High phases count from SCL seen high (and
-// bus-free from SDA seen high), so clock stretching or a slow rise lengthens
-// the period instead of shortening tHIGH.
+// protocol, a whole transaction queued in one bridge frame. Pins are
+// open-drain (oe = 1 pulls low). SCL = 100 MHz / (4 * (PRESCALE+1)); high
+// phases count from SCL seen high, so clock stretching lengthens the period
+// instead of shortening tHIGH. Bit timing and the EEPROM sequences:
+// doc/hh-xcku5p-design.md section 3.1.
 //
 // Registers (64-byte window; reset values in []):
 //   0x00 CMD      W  push a command (64-deep queue; a push when full is dropped
@@ -46,11 +39,6 @@
 //                    10.0 ms]; 0 acts as 1
 //   0x14 RXFIFO   RO pop: [7:0] oldest byte, [31] EMPTY. 64 deep
 //   0x18 LEVELS   RO [7:0] command-queue level, [23:16] RXFIFO level
-//
-// Random read: START, WRITE 0xA0, WRITE a, START, WRITE 0xA1, READ+ACK x
-// (n-1), READ+NACK, STOP; wait for BUSY = 0; check NAK_SEEN, ARB_LOST and
-// TIMEOUT; pop n bytes. After a page write, ACK-poll (START, WRITE 0xA0, STOP)
-// until NAK = 0.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

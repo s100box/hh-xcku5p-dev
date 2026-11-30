@@ -2,15 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // ku5p_fan_beep -- the 4-pin fan (J10) and the passive buzzer (B1), at
-// 0x00_0300 (user guide section 18).
-//
-// Fan PWM (E15) drives N-MOSFET Q9, which pulls the fan's PWM line low when
-// the pin is high: the pin is the inverse of what the fan sees, and a low pin
-// (the reset state) means full speed. The tach (G17) is open collector,
-// typically 2 pulses per revolution; it is synchronized, then filtered to
-// follow the pin only after TACH_FILT_CYCLES (20 us) at a new level. The
-// buzzer (W12, N-MOSFET Q1) needs a square wave; the pin rests low so no DC
-// flows through it.
+// 0x00_0300 (user guide section 18). Fan PWM (E15) drives N-MOSFET Q9, so the
+// pin is the inverse of the fan's PWM line and the low reset state is full
+// speed. The tach (G17, open collector, typically 2 pulses per revolution) is
+// synchronized and must hold a new level for TACH_FILT_CYCLES (20 us). The
+// buzzer (W12, N-MOSFET Q1) gets a square wave and rests low so no DC flows.
 //
 // Registers (acked one cycle after req; other offsets read 0):
 //   0x00 FAN_DUTY     RW [7:0] the fan's PWM line is high for ceil(duty * P /

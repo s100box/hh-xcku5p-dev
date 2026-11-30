@@ -5,7 +5,8 @@
 
 This is the contract every block of `pl/board` is written against: the
 conventions, the bus, the address map and the UART protocol. Each block's
-register layout is in its module's header comment;
+register layout is in its module's header comment (the Ethernet block's in
+[`ETH_HOST.md`](ETH_HOST.md));
 [the design document](../../doc/hh-xcku5p-design.md) describes the design as a whole and what it
 measured on the board.
 

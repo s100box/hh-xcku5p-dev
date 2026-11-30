@@ -3,34 +3,13 @@
 //-----------------------------------------------------------------------------
 // ku5p_qsfp -- the QSFP28 cage's four GTY lanes as a bit-error-rate tester.
 //
-// The transceivers are the Wizard core qsfp_gty (ip/qsfp_gty.tcl): quad 225,
-// X0Y4..X0Y7, QPLL0 from the 156.25 MHz oscillator on MGTREFCLK1_225, RAW
-// data, TX user clocking and the reset controller in the core; each lane's
-// RX user clock is built here (ku5p_gt_userclk). The traffic is the
-// GTYs' own PRBS generators and checkers (TXPRBSSEL/RXPRBSSEL), so no fabric
-// sits in the serial path; this block adds control, counting and the DRP.
-// The cage's side-band lines are hard-wired or unconnected, so no module can
-// be identified. Near-end PMA loopback (LOOPBACK = 2) takes the cage out of
-// the path, which splits a failure between the silicon and the channel. The
-// QSFP lines have no AC-coupling capacitors, so the channel must be an
-// optical or active module.
-//
-// Line rate. A MULTI_RATE build's core is generated at 10.3125 Gb/s on QPLL0
-// with QPLL1 as its secondary PLL at a 12.5 GHz VCO, and a write to RATE_SEL
-// moves every lane to 3.125, 6.25 or 10.3125 Gb/s at run time: QPLL1 is reset
-// and must lock (for the two lower rates), each lane's rate-dependent
-// attributes are rewritten over the DRP (read-modify-write, so the rest of
-// each word is kept), the lanes' PLL selects move, and reset_all restarts the
-// core. The attributes and their values are the differences between the
-// Wizard's own cores at the three rates; the DRP addresses and fields are
-// UG578's Table C-2, each checked against the live 10.3125 Gb/s values
-// (rate_field below). 25.78125 Gb/s needs fractional QPLL0 and a 128-bit
-// datapath, so it stays a build of its own, with MULTI_RATE = 0.
-//
-// The DRP and the core's free-running clock are dclk (25 MHz): the Wizard
-// bounds the free-running clock by the user clock, 48.8 MHz at 3.125 Gb/s.
-// Bus DRP transactions and rate requests cross to dclk as toggles, and
-// reset requests from the bus are stretched to 16 clk so dclk sees them.
+// The transceivers are the Wizard core qsfp_gty (ip/qsfp_gty.tcl), quad 225,
+// QPLL0 from the 156.25 MHz MGTREFCLK1_225, RAW data; the traffic is the GTYs'
+// own PRBS generators and checkers, so no fabric sits in the serial path. Each
+// lane's RX user clock is built here (ku5p_gt_userclk). A MULTI_RATE build
+// moves every lane between 3.125, 6.25 and 10.3125 Gb/s on a RATE_SEL write;
+// 25.78125 Gb/s is a build of its own. The DRP runs on dclk (25 MHz). See
+// doc/hh-xcku5p-design.md section 3.1 and user guide section 11.
 //
 // Registers (16 KB window at 0x00_4000; offsets not listed read 0, and every
 // offset from 0x1000 up is unused rather than an alias):

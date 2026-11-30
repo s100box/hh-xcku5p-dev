@@ -10,16 +10,11 @@
 All 22 manifest benches pass with Verilator 5.049, native Windows MSVC,
 and the shared runner. The separate four-state housekeeping test and MIG reset
 model test run under Icarus and are excluded from these coverage totals.
-This is a software simulation baseline. Release source trees (Git object IDs):
-
-- `hh-xcku5p-dev/pl/board/rtl/`: `c1b01d4e8c95cb7a46f849e0594a2bf1f0e91ebe`
-- `hh-xcku5p-dev/pl/sim/`: `4ec138042ca687e5dbc6186cfe1c7215e74bc9d8`
-- `hh-uart/rtl/`: `93b0c0154e0ec714b2e0a1fcfc879afe8e575c5d`
-- `hh-hdmi/rtl/`: `16ecf24751d0d378d19bbb9178e8fe2681bd567d`
-- `hh-emac/rtl/`: `a386bbd90d92def26bbf2f03c2d7f9a33e3b4f8b`
-- `hh-sdcard/rtl/`: `26f41b411088073fdbe8a9717f434217c8aa8444`
-
-These content identities remain valid when commit history is repackaged.
+This is a software simulation baseline, collected on a pre-release revision
+of this repository and of `hh-uart`, `hh-hdmi`, `hh-emac` and `hh-sdcard`. The
+measured design RTL differs from the published `pl/board/rtl/` only in
+comments. The published benches and shared cores differ from the measured
+ones, so regenerate the table before quoting a figure.
 
 Coverage points are merged across instances by logical identity. From the
 repository root, regenerate the measurements and table with:

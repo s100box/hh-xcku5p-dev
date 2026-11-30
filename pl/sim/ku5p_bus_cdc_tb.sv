@@ -3,29 +3,16 @@
 //-----------------------------------------------------------------------------
 // ku5p_bus_cdc_tb -- the register bus's clock-domain crossing.
 //
-// Two instances, both with a 100 MHz register clock:
-//   u_direct  driven straight from the bench, so requests can be issued back
-//             to back (the next req in the cycle after ack); far side a
-//             memory at 237.1 MHz.
-//   u_cdc     behind the real ku5p_bus_decode on its qsfp port, so the
-//             decoder's 65,536-cycle timeout is the one in play; far side a
-//             memory whose clock the bench can stop, restart and re-period.
-// Each far memory acks 1-4 of its own cycles after m_req, flags a second
-// m_req while one is pending, and counts requests. Checked:
-//   - reads return what was written, over far clocks of 33.3 MHz (slower),
-//     100.3 MHz (nearly equal) and 237.1 MHz (faster), and back to back;
-//   - one far request per near request, every one acknowledged;
-//   - far clock dead: the decoder times the request out (DEAD_BEEF); a
-//     second request while the first is still in flight also times out and
-//     is never delivered; when the clock starts, the late ack of the first
-//     is swallowed (the decoder sees no stray ack), and the next access
-//     returns correct data;
-//   - the late ack arriving in the very cycle a new request reaches the
-//     crossing: the new request must get its own answer (or a timeout),
-//     never the abandoned request's data;
-//   - u_direct's far side reset on its own, idle and with a request in
-//     flight, with either toggle state: no request is replayed, no stray
-//     ack reaches the near side, and the next accesses return correct data.
+// Two instances on a 100 MHz register clock: u_direct, driven straight from
+// the bench so requests run back to back, its far side a 237.1 MHz memory; and
+// u_cdc, behind the real ku5p_bus_decode (its 65,536-cycle timeout in play),
+// its far clock stoppable and re-periodable. Each far memory acks 1-4 of its
+// own cycles after m_req and flags a second m_req. Checked: reads return what
+// was written at 33.3, 100.3 and 237.1 MHz far clocks; one far request per
+// near request; with the far clock dead, requests time out, are never
+// delivered, and the late ack is swallowed, including one landing in the cycle
+// a new request arrives; and a far-side reset, idle or mid-request with either
+// toggle state, replays nothing and leaves no stray ack.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

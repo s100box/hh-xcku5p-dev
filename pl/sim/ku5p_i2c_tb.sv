@@ -3,29 +3,14 @@
 //-----------------------------------------------------------------------------
 // ku5p_i2c_tb -- two ku5p_i2c masters against the board's EEPROMs.
 //
-// Bus A (PL_I2C): a BL24C02 model at 0x50 (1 address byte, 8-byte pages).
-// Bus B (EEPROM bus): BL24C256 models at 0x50 with WP high (U16) and at 0x57
-// (U25; the fitted part answers at 0x51, but any address other than 0x50
-// serves here), 2 address bytes, 64-byte pages. Both buses are wired-AND with
+// Bus A has a BL24C02 model at 0x50; bus B BL24C256 models at 0x50 (WP high,
+// U16) and 0x57 (standing in for U25 at 0x51). Both are wired-AND with
 // pull-ups and a 200 ns rise time, and the bench can hold either line low.
-// Checked:
-//   - reset values; SCL period at PRESCALE 249 (100 kHz) and 64 (384.6 kHz);
-//     the models' tLOW/tHIGH/tHD;STA/tSU;STA/tSU;STO/tBUF checks stay clean;
-//   - random read (1- and 2-byte addressing), sequential read across a
-//     page and over the end of the array, RXFIFO order and its EMPTY flag;
-//   - page write, page-offset wrap, ACK polling (NAK during tWR, then ACK),
-//     read-back; the write-protected part ACKs but stays unchanged;
-//   - absent device: NAK and NAK_SEEN, then STOP leaves the bus free;
-//     NAK_SEEN clears by W1C;
-//   - clock stretching by a slave is honored (data still right, no
-//     TIMEOUT); SCL held low forever -> TIMEOUT, lines released, queue
-//     discarded, BUSY clears, then STUCK while it stays low and not after;
-//   - arbitration: another master pulling SDA low during a WRITE -> ARB_LOST
-//     at that bit and the queue discarded; START on a busy bus -> ARB_LOST;
-//   - stuck slave: the master is reset in the middle of a read while the
-//     EEPROM drives a 0; STUCK rises after TIMEOUT, a START is refused with
-//     ARB_LOST; BUS_CLEAR frees SDA and a read then works;
-//   - OVR on a full command queue, FLUSH, W1C of each sticky bit, LEVELS.
+// Checked: the SCL period at PRESCALE 249 and 64 with the models' I2C timing
+// checks clean; random and sequential reads; page writes, wrap, ACK polling
+// and the write-protected part; an absent device; clock stretching, TIMEOUT
+// and STUCK; arbitration loss; a stuck slave freed by BUS_CLEAR; OVR, FLUSH,
+// W1C and LEVELS.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

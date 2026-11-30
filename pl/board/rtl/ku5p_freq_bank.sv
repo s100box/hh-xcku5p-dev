@@ -2,13 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // ku5p_freq_bank -- 16 frequency counters at 0x00_0200 (ku5p_freq_chan each).
-//
-// Each channel counts its own clock, in its own domain, over a gate high for
-// exactly GATE_CYCLES of clk: with the default 100,000,000 the count is the
-// frequency in Hz, on clk's timebase (clk is made from the 50 MHz oscillator,
-// so its error shows in every channel alike). The gate is then low for
-// GATE_CYCLES/256 (3.9 ms; at least 16 cycles) while the channels publish; a
-// clock too slow to make a few edges in that time (below ~1 kHz) reads as dead.
+// Each channel counts its own clock over a gate of exactly GATE_CYCLES of clk
+// (100,000,000 by default, so the count is Hz on clk's timebase), then the
+// gate is low for GATE_CYCLES/256 (3.9 ms, at least 16 cycles) while the
+// channels publish; a clock below ~1 kHz reads as dead.
 //
 // Registers (RO, acked one cycle after req; other offsets read 0):
 //   0x00 + 4n  HZ[n]       edges of channel n in the last gate (+/-1); 0 if
@@ -20,9 +17,8 @@
 //                          holds the previous gate's result (or will within a
 //                          few of its own clock cycles)
 //
-// Every meas_clk must be asynchronous to clk in the timing constraints
-// (ku5p_board_timing.tcl groups them apart from clk); the latched -> hz
-// bus is quasi-static and needs no constraint of its own.
+// Every meas_clk is asynchronous to clk (ku5p_board_timing.tcl); the latched ->
+// hz bus is quasi-static and needs no constraint of its own.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none

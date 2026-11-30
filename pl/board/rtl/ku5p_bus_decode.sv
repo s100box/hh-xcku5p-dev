@@ -2,39 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Howard M. Harte
 //-----------------------------------------------------------------------------
 // ku5p_bus_decode -- the register bus's address decoder: one master (the
-// arbiter) to the slaves of SPEC.md's address map.
+// arbiter) to the slaves of SPEC.md's address map. Each slave gets its own
+// req/ack/rdata; we/addr/wdata are shared registers, addr the byte offset in
+// the window. The master's request is registered, so a slave's req comes one
+// cycle after m_req and the master's ack one cycle after the slave's.
 //
-//   0x00_0000  256 B  sys        0x00_0900  64 B  spi
-//   0x00_0100  256 B  gpio       0x00_0A00  64 B  onewire
-//   0x00_0200  256 B  freq       0x00_0B00  64 B  qspi
-//   0x00_0300  256 B  fanbeep    0x00_1000  4 KB  ddr4
-//   0x00_0400  1 KB   sysmon     0x00_2000  4 KB  sd
-//   0x00_0800  64 B   i2c0       0x00_3000  4 KB  hdmi
-//   0x00_0840  64 B   i2c1       0x00_4000 16 KB  qsfp
-//   0x00_0880  64 B   i2c2       0x01_0000 32 KB  eth
-//                                0x01_8000 256 B  ethctl
-//
-// Each slave gets its own req/we/addr/wdata/ack/rdata; addr is the byte
-// offset inside the slave's window, as wide as the window. we/addr/wdata
-// are the same registers for every slave (valid with that slave's req and
-// held until its ack).
-//
-// Timing: the master's request is registered here, so a slave's req comes
-// one cycle after m_req, and the master's ack (with rdata) one cycle after
-// the slave's. A slave ack is accepted from the cycle after its req.
-//
-// Anything else:
-//   - An address in no window is acknowledged in the next cycle with
-//     rdata 0 (a write is dropped), and sets unmapped_sticky.
-//   - A slave that has not acked TIMEOUT_CYCLES (65,536) cycles after its
-//     req is abandoned: the master gets ack with rdata 32'hDEAD_BEEF and
-//     m_timeout high in the same cycle, and timeout_sticky sets. The
-//     master sees that ack 65,537 cycles after its m_req. A slave ack in
-//     the last of those cycles still wins.
-//   - An ack from a slave not currently being waited on (a late ack after
-//     a timeout, or a misbehaving block) is ignored.
-//   - The stickies clear on a one-cycle *_clr pulse (ku5p_sys_regs'
-//     STATUS W1C); a new event in the same cycle wins over the clear.
+// An unmapped address acks next cycle with 0 and sets unmapped_sticky. A slave
+// silent for TIMEOUT_CYCLES (65,536) after its req is abandoned: the master
+// gets ack with 32'hDEAD_BEEF and m_timeout, and timeout_sticky sets; a slave
+// ack in the last cycle still wins, and an ack from a slave not being waited
+// on is ignored. The stickies clear on a *_clr pulse (ku5p_sys_regs' STATUS
+// W1C); a new event in the same cycle wins.
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps
 `default_nettype none
